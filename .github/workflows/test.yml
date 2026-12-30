@@ -433,7 +433,7 @@ jobs:
 
       - name: Fetch the released plugins' tags
         if: matrix.lane == 'heavy-mod'
-        run: git fetch --no-tags --depth 1 origin tag v0.28.8 tag v0.28.30
+        run: git fetch --no-tags --depth 1 https://github.com/backnotprop/plannotator.git tag v0.28.8 tag v0.28.30
 
       - name: Run tests
         env:

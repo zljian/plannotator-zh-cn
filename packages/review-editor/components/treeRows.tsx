@@ -1,5 +1,5 @@
 import React from 'react';
-import { shortCount } from '@plannotator/ui/utils/countFormat';
+import { formatCount, shortCount } from '@plannotator/ui/utils/countFormat';
 import type { FileTreeRowPart, FileTreeRowParts, GitStatusEntry } from '@pierre/trees';
 import type { DiffFile } from '../types';
 import { copyTextToClipboard } from '@plannotator/ui/utils/clipboard';
@@ -100,8 +100,8 @@ export function ancestorsOf(path: string): string[] {
 
 export function countParts(additions: number, deletions: number): FileTreeRowPart[] {
   const parts: FileTreeRowPart[] = [];
-  if (additions > 0) parts.push({ text: `+${shortCount(additions)}`, title: additions === 1 ? t('1 line added') : t('{n} lines added', { n: additions }), color: 'var(--success)' });
-  if (deletions > 0) parts.push({ text: `−${shortCount(deletions)}`, title: deletions === 1 ? t('1 line removed') : t('{n} lines removed', { n: deletions }), color: 'var(--destructive)' });
+  if (additions > 0) parts.push({ text: `+${shortCount(additions)}`, title: additions === 1 ? t('1 line added') : t('{n} lines added', { n: formatCount(additions) }), color: 'var(--success)' });
+  if (deletions > 0) parts.push({ text: `−${shortCount(deletions)}`, title: deletions === 1 ? t('1 line removed') : t('{n} lines removed', { n: formatCount(deletions) }), color: 'var(--destructive)' });
   return parts;
 }
 
@@ -120,9 +120,9 @@ export function folderLineCounts(files: readonly DiffFile[]): Map<string, { addi
 
 export function notePart(path: string, p: FileRowState): FileTreeRowPart | null {
   const threads = p.threadCount?.(path) ?? 0;
-  if (threads > 0) return { icon: THREAD_ICON, text: shortCount(threads), title: threads === 1 ? t('1 open thread') : t('{n} open threads', { n: threads }) };
+  if (threads > 0) return { icon: THREAD_ICON, text: shortCount(threads), title: threads === 1 ? t('1 open thread') : t('{n} open threads', { n: formatCount(threads) }) };
   const notes = p.annotationCounts.get(path) ?? 0;
-  if (notes > 0) return { text: shortCount(notes), title: notes === 1 ? t('1 comment') : t('{n} comments', { n: notes }), color: 'var(--primary)' };
+  if (notes > 0) return { text: shortCount(notes), title: notes === 1 ? t('1 comment') : t('{n} comments', { n: formatCount(notes) }), color: 'var(--primary)' };
   if (p.markdownPreviewedPaths?.has(path)) return { icon: EYE_ICON, title: t('Shown rendered') };
   return null;
 }

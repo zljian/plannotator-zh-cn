@@ -229,7 +229,7 @@ describe('the picker takes this verdict', () => {
 });
 
 describe('no code reads an allowlisted file', () => {
-  const tracked = Bun.spawnSync(['git', 'ls-files'], { cwd: repoRoot }).stdout.toString().split('\n').filter(Boolean);
+  const tracked = Bun.spawnSync(['git', '-c', 'core.quotepath=false', 'ls-files'], { cwd: repoRoot }).stdout.toString().split('\n').filter(Boolean);
   // The script's own allowlist (an ERE that JS reads the same), so every tracked file needs no process of its own.
   const allowlist = new RegExp(/^DOCS_ONLY='([^']+)'$/m.exec(readFileSync(SCRIPT, 'utf8'))![1]!);
   const docs = tracked.filter((f) => allowlist.test(f));

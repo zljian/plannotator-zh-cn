@@ -52,7 +52,7 @@ const WF_DIR = join(repoRoot, '.github/workflows');
 const workflow = (file: string) => Bun.YAML.parse(readFileSync(join(WF_DIR, file), 'utf8')) as Workflow;
 const files = readdirSync(WF_DIR).filter((f) => f.endsWith('.yml')).sort();
 const needsOf = (job: Job) => (job.needs === undefined ? [] : [job.needs].flat());
-const tracked = Bun.spawnSync(['git', 'ls-files'], { cwd: repoRoot }).stdout.toString().split('\n').filter(Boolean);
+const tracked = Bun.spawnSync(['git', '-c', 'core.quotepath=false', 'ls-files'], { cwd: repoRoot }).stdout.toString().split('\n').filter(Boolean);
 
 /** The workflows whose jobs a draft PR does not run (test.yml's plan and security.yml's changes job read whether it is one). */
 const DRAFT_GATED = ['test.yml', 'security.yml'];

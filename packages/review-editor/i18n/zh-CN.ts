@@ -161,7 +161,7 @@ export const zhCN: Record<string, string> = {
   'Shift-click a second commit to review every commit between them as one diff.': '按住 Shift 点击另一个提交，可将两者之间的所有提交作为一个差异审阅。',
   '1 commit': '1 个提交',
   '{n} commits': '{n} 个提交',
-  '{range} of {total} commits': '{total} 中的 {range}',
+  '{range} of {total} commits': '{total} 个提交中的 {range} 个',
   'Commits from here down are already part of {base} — shared history, not branch work.': '自此以下的提交已属于 {base} —— 是共享历史，而非分支工作。',
   'In {base}': '已包含于 {base}',
   Retry: '重试',

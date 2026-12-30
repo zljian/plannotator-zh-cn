@@ -694,7 +694,8 @@ export function builtPathRefs(code: string, abs: string, repo: string, fileSet: 
 /** The graph of every tracked code file (plus apps/pi-extension/generated, and `extra` files such as untracked ones). */
 export function buildGraph(repo = repoRoot, extra: string[] = []): Graph {
   repo = realpathSync(repo);
-  const ls = (...args: string[]) => Bun.spawnSync(['git', 'ls-files', ...args], { cwd: repo }).stdout.toString().split('\n').filter(Boolean);
+  // -c core.quotepath=false: non-ASCII paths (docs/zljian/…) stay raw instead of being quoted/escaped by git.
+  const ls = (...args: string[]) => Bun.spawnSync(['git', '-c', 'core.quotepath=false', 'ls-files', ...args], { cwd: repo }).stdout.toString().split('\n').filter(Boolean);
   const files = [...new Set([...ls(), ...ls('--others', '--ignored', '--exclude-standard', 'apps/pi-extension/generated'), ...extra])]
     .filter((f) => existsSync(join(repo, f)));
   const fileSet = new Set(files);
@@ -1039,7 +1040,8 @@ export function plan(g: Graph, input: PlanInput): Plan {
 // Reading the change
 
 const git = (args: string[], repo = repoRoot) => {
-  const r = Bun.spawnSync(['git', ...args], { cwd: repo });
+  // -c core.quotepath=false: keep non-ASCII paths raw (git would otherwise quote them).
+  const r = Bun.spawnSync(['git', '-c', 'core.quotepath=false', ...args], { cwd: repo });
   if (r.exitCode !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr.toString().trim()}`);
   return r.stdout.toString();
 };

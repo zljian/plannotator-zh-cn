@@ -5,14 +5,14 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { startDomTranslation, stopDomTranslation } from './domTranslate';
 
-if (typeof document === 'undefined') {
-  const { GlobalRegistrator } = await import('@happy-dom/global-registrator');
-  GlobalRegistrator.register();
-}
-
+// DOM-gated: runs in the DOM lanes (DOM_TESTS=1, tests/dom-test-list.txt) and
+// skips in the plain sweep. Never registers happy-dom itself: a global DOM
+// registered at load leaks into every other file of the same test process
+// (unit lanes), where DOM-gated tests then run without their isolation.
 const hasDom = typeof document !== 'undefined';
 
 afterEach(() => {
+  if (!hasDom) return;
   stopDomTranslation();
   document.body.innerHTML = '';
 });

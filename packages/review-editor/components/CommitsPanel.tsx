@@ -182,7 +182,7 @@ export const CommitsPanel: React.FC<CommitsPanelProps> = ({
     : null;
   const countLabel = (
     <span className="text-xs text-muted-foreground tabular-nums" data-commit-count="">
-      {rangeCount ? t('{range} of {total} commits', { range: rangeCount, total: commitsPhrase(commits.length) }) : commitsPhrase(commits.length)}
+      {rangeCount ? t('{range} of {total} commits', { range: rangeCount, total: commits.length }) : commitsPhrase(commits.length)}
     </span>
   );
 
