@@ -39,13 +39,8 @@ export function currentUiLocale(): UiLocale {
 
 /**
  * 按需加载并合并 zh-CN 词典，供各应用入口在 uiLocale === 'zh-CN' 时调用：
- *
- *   const translations = uiLocale === 'zh-CN'
- *     ? await loadZhCn([
- *         () => import('@plannotator/ui/i18n/zh-CN').then((m) => m.zhCN),
- *         () => import('@plannotator/editor/i18n/zh-CN').then((m) => m.zhCN),
- *       ])
- *     : undefined;
+ * 传入各自词典模块的加载函数（词典模块导出 zhCN，如 ui 的 i18n/zh-CN 与
+ * editor 的 i18n/zh-CN），写法见 apps/portal/index.tsx 的 boot()。
  *
  * 词典作为独立 chunk 只在中文界面下载，英文首屏不承担这部分字节。任一词典块
  * 加载失败时退回英文（返回 undefined），页面照常渲染。
