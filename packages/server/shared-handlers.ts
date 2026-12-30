@@ -27,6 +27,8 @@ import { saveDraft, loadDraft, deleteDraft, getDraftGeneration, missingDraftHead
 import { faviconBody, faviconIcoBody } from "@plannotator/shared/favicon";
 import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
 import { customThemesAnswer, pageWithCustomThemes } from "@plannotator/shared/theme-files";
+import { pageWithWallpaper } from "@plannotator/shared/wallpaper-store";
+import type { WallpaperSurface } from "@plannotator/core/wallpaper";
 import { saveToObsidian, saveToBear, saveToOctarine, saveToNotion } from "./integrations";
 import type { ObsidianConfig, BearConfig, OctarineConfig, NotionConfig, IntegrationResult } from "./integrations";
 import { listReferenceSkills, readReferenceSkillContent } from "./review-skill-loader";
@@ -263,8 +265,8 @@ export function handleFavicon(pathname = "/favicon.png"): Response {
  * none (`pageWithCustomThemes`): the `page` option every server's
  * `openPackedApp` takes, so a page load asks for no themes script.
  */
-export function customThemesPage(html: string, dataDir: string = getPlannotatorDataDir()): string {
-  return pageWithCustomThemes(html, dataDir);
+export function customThemesPage(html: string, dataDir: string = getPlannotatorDataDir(), surface: WallpaperSurface = "plan"): string {
+  return pageWithWallpaper(pageWithCustomThemes(html, dataDir), dataDir, surface);
 }
 
 export function handleCustomThemesScript(search: URLSearchParams = new URLSearchParams(), dataDir: string = getPlannotatorDataDir()): Response {

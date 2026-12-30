@@ -257,6 +257,7 @@ import { isQwenPlanPermissionRequest, qwenPlanFromEvent, qwenPlanHookOutput } fr
 import { zcodePlanHookOutput } from "./zcode-plan";
 import { readZcodeRecentMessages, recordZcodeStopMessage, zcodeSessionStartOutput } from "./zcode-session";
 import { resolveClaudePlan } from "./claude-plan";
+import { hostPlanHookOutput, isHostPlanOrigin, isHostPlanToolEvent, resolveHostPlan } from "./hosts/adapters";
 import { takeModPlanApproval } from "./mod-plan-approval";
 import { claudeCodeDialogHere } from "./claude-code-dialog";
 import {
@@ -404,6 +405,16 @@ const { args: rawArgs, origin: originFlag } = takeOriginFlag(process.argv.slice(
   if (args[0] === "zcode-install") {
     const { runZcodeInstall } = await import("./zcode-install");
     process.exit(runZcodeInstall(args.slice(1)));
+  }
+}
+// `plannotator install-hooks | uninstall-hooks`: plan hooks for WorkBuddy,
+// CodeBuddy, Qoder and Trae (hosts/installer.ts). Internal installer command,
+// not listed in top-level help like zcode-install.
+{
+  const args = rawArgs;
+  if (args[0] === "install-hooks" || args[0] === "uninstall-hooks") {
+    const { runHostHooksCommand } = await import("./hosts/installer");
+    process.exit(runHostHooksCommand(args[0] === "install-hooks" ? "install" : "uninstall", args.slice(1)));
   }
 }
 // ZCode's Stop hook: cache the reply before ZCode deletes the temporary
@@ -675,6 +686,20 @@ const { args: rawArgs, origin: originFlag } = takeOriginFlag(process.argv.slice(
           return theme && typeof theme === "object" ? theme : undefined;
         },
         saveTheme: (theme) => saveConfig({ theme }),
+      }),
+    );
+  }
+}
+// `plannotator wallpaper …`: DreamSkin gallery and local background wallpapers
+// (wallpaper-command.ts). Dispatch-only, like install-hooks; never opens a browser.
+{
+  const args = rawArgs;
+  if (args[0] === "wallpaper") {
+    const { runWallpaperCommand } = await import("./wallpaper-command");
+    process.exit(
+      await runWallpaperCommand(args.slice(1), {
+        dataDir: getPlannotatorDataDir(),
+        cwd: process.env.PLANNOTATOR_CWD || process.cwd(),
       }),
     );
   }
@@ -3693,6 +3718,52 @@ if (args[0] === "sessions") {
   // The agent that ran this hook reads the decision from stdout: if it dies,
   // stop instead of holding the port open forever (orphan-plan-review.ts).
   exitWhenParentGone(takeHostResultPath() !== undefined);
+
+  // WorkBuddy / CodeBuddy / Qoder / Trae plan-exit review (hosts/adapters.ts).
+  // Runs on PreToolUse (or PermissionRequest if a person mounted that event);
+  // the plan text is read from meta.planFilePath / meta content / plans dir as
+  // well as inline tool_input, and the decision never writes updatedInput.
+  if (isHostPlanOrigin(detectedOrigin) && isHostPlanToolEvent(detectedOrigin, event)) {
+    if (!resolvePlanReview(loadConfig(), process.env)) process.exit(0);
+    const hostPlan = resolveHostPlan(detectedOrigin, event);
+    if (!hostPlan) {
+      console.error(`No plan content found for ${detectedOrigin} hook event; passing through.`);
+      process.exit(0);
+    }
+    const hostProject = (await detectProjectName()) ?? "_unknown";
+    const hostServer = await startPlannotatorServer({
+      plan: hostPlan.plan,
+      origin: detectedOrigin,
+      approvalNotesSupported: false,
+      planFilePath: hostPlan.planFilePath,
+      historyRoot: typeof event.cwd === "string" ? event.cwd : undefined,
+      permissionMode: "default",
+      sharingEnabled,
+      shareBaseUrl,
+      pasteApiUrl,
+      htmlContent: planHtmlContent(),
+      onReady: async (url, isRemote, port) => {
+        await handleServerReady(url, isRemote, port);
+        if (isRemote && sharingEnabled) {
+          await writeRemoteShareLink(hostPlan.plan, shareBaseUrl, "review the plan", "plan only").catch(() => {});
+        }
+      },
+    });
+    registerCliSession({
+      pid: process.pid,
+      port: hostServer.port,
+      url: hostServer.url,
+      mode: "plan",
+      project: hostProject,
+      startedAt: new Date().toISOString(),
+      label: `plan-${hostProject}`,
+    });
+    const hostDecision = await hostServer.waitForDecision();
+    await Bun.sleep(1500);
+    await hostServer.stop();
+    console.log(hostPlanHookOutput(detectedOrigin, event, hostDecision));
+    process.exit(0);
+  }
 
   // Codex Stop 分支：问题属于当前 turn，必须锁定最新 rollout 段和 turn_id；
   // 找不到可评审计划时放行，不能翻出旧会话里已经处理过的计划。

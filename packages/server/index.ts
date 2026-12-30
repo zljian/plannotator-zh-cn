@@ -86,6 +86,8 @@ import { appendFeedbackRecord, type FeedbackDecision } from "@plannotator/shared
 import { readImprovementHook, getImprovementHookExpectedPath } from "@plannotator/shared/improvement-hooks";
 import { composeImproveContext } from "@plannotator/shared/pfm-reminder";
 import { handleAnnotateMedia, handleImage, handleStarAsk, handleUsageCount, handleLaunchSwitch, handleUpload, handleAgents, handleServerReady, handleDraftSave, handleDraftLoad, handleDraftDelete, missingDraftResponse, handleApiNotFound, handleFavicon, handleCustomThemesScript, customThemesPage, handleReferenceSkills, handleReferenceSkillContent, handleSaveNotes, readDraftGenerationFromBody, type OpencodeClient } from "./shared-handlers";
+import { handleWallpaperRoute } from "./wallpaper-routes";
+import { wallpaperToSave } from "@plannotator/core/wallpaper";
 import { launchSwitchService } from "@plannotator/shared/launch-switch";
 import { contentHash, deleteDraft, loadDraft } from "./draft";
 import { handleDoc, handleDocExists, handleObsidianVaults, handleObsidianFiles, handleObsidianDoc, handleFileBrowserFiles } from "./reference-handlers";
@@ -338,7 +340,7 @@ export async function startPlannotatorServer(
   };
 
   const isRemote = isRemoteSession();
-  const app = openPackedApp(htmlContent, { page: (html) => customThemesPage(html) });
+  const app = openPackedApp(htmlContent, { page: (html) => customThemesPage(html, undefined, "plan") });
   // The localhost subdomain this session is advertised at (#2184), read once:
   // the one extra name the loopback Host checks accept.
   const localHostname = getLocalUrlHostname();
@@ -688,6 +690,9 @@ export async function startPlannotatorServer(
           // 配置写入采用字段白名单式校验：只保存请求中出现且格式已知的项；
           // 保存失败时不继续报告成功，firstRunSeen 的次要失败则只警告。
           // API: Update user config (write-back to ~/.plannotator/config.json)
+          const wallpaperResponse = await handleWallpaperRoute(req, url, { isRemote, surface: "plan" });
+          if (wallpaperResponse) return wallpaperResponse;
+
           if (url.pathname === "/api/config" && req.method === "POST") {
             if (!isSameOriginOrNoOrigin(req.headers.get("origin"), url.host, req.headers.get("sec-fetch-site"))) {
               return Response.json({ error: "Cross-origin config writes are not allowed" }, { status: 403 });
@@ -708,6 +713,8 @@ export async function startPlannotatorServer(
                 toSave.displayOptions = displayOptions;
               }
               if (body.theme !== undefined) toSave.theme = body.theme;
+              const wallpaper = wallpaperToSave(body);
+              if (wallpaper) toSave.wallpaper = wallpaper;
               if (typeof body.autoUpdate === "boolean") toSave.autoUpdate = body.autoUpdate;
               if (typeof body.updateCheck === "boolean") toSave.updateCheck = body.updateCheck;
               // The agent tool switch: boolean only; it applies to the next session.

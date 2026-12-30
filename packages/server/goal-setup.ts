@@ -31,6 +31,7 @@ import {
   handleUpload,
 } from "./shared-handlers";
 import { detectGitUser, getServerConfig, parseDisplayOptionsConfig, saveConfig, saveFirstRunSeen, uiLocaleToSave } from "./config";
+import { wallpaperToSave } from "@plannotator/core/wallpaper";
 import { agentToolHostForServer } from "./ai-runtime";
 import { isWSL } from "./browser";
 import { takePresentation } from "@plannotator/shared/presenter";
@@ -96,7 +97,7 @@ export async function startGoalSetupServer(
 ): Promise<GoalSetupServerResult> {
   const { bundle, htmlContent, origin = "claude-code", onReady } = options;
   const isRemote = isRemoteSession();
-  const app = openPackedApp(htmlContent, { page: (html) => customThemesPage(html) });
+  const app = openPackedApp(htmlContent, { page: (html) => customThemesPage(html, undefined, "goal") });
   const wslFlag = await isWSL();
   const repoInfo = await getRepoInfo();
   const gitUser = detectGitUser();
@@ -183,6 +184,8 @@ export async function startGoalSetupServer(
               }
               if (body.theme !== undefined) {
                 toSave.theme = body.theme;
+                const wallpaper = wallpaperToSave(body);
+                if (wallpaper) toSave.wallpaper = wallpaper;
               }
               if (body.conventionalComments !== undefined) {
                 toSave.conventionalComments = body.conventionalComments;

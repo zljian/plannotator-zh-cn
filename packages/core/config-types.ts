@@ -20,6 +20,35 @@ export interface ThemeConfig {
   dark?: string;
 }
 
+export type WallpaperScope = 'plan' | 'all';
+export type WallpaperAppearanceMode = 'auto' | 'light' | 'dark';
+export type WallpaperSourceType = 'dreamskin' | 'local';
+
+/**
+ * Background wallpaper on top of the palette (`config.json` `wallpaper`).
+ * Stored alongside `theme`, never inside a ThemeFile: ThemeFile only accepts
+ * closed-grammar colours, while a wallpaper brings a cached image URL, scrim
+ * opacity, focal point and a mapped token palette. `palette` holds solid #rrggbb
+ * values computed from the theme's colours; panel alpha is applied when CSS
+ * variables are built so moving the opacity slider never loses base colours.
+ */
+export interface WallpaperConfig {
+  enabled: boolean;
+  sourceId: string | null;
+  sourceType: WallpaperSourceType;
+  scope: WallpaperScope;
+  appearanceMode: WallpaperAppearanceMode;
+  applyPalette: boolean;
+  /** Scrim opacity 0..0.85. */
+  overlayOpacity: number;
+  /** Panel background alpha 0.65..1 (popovers are kept at >= 0.95). */
+  panelOpacity: number;
+  /** Background position percentages 0..100 (from DreamSkin art.focusX/focusY). */
+  focusX: number;
+  focusY: number;
+  palette?: Partial<Record<string, string>>;
+}
+
 /**
  * The view an annotate session opens in (config.json `annotateView`): the
  * document toolbar's Wide, Focus or Edit. Config only; the UI never writes it.

@@ -32,6 +32,10 @@ export const AGENT_CONFIG = {
   'dsh':         { name: 'DeepSeek Harness', badge: 'bg-teal-500/15 text-teal-400' },
   'zcode':       { name: 'ZCode',       badge: 'bg-red-500/15 text-red-400' },
   'antigravity': { name: 'Antigravity', badge: 'bg-yellow-500/15 text-yellow-400' },
+  'workbuddy':   { name: 'WorkBuddy',   badge: 'bg-sky-500/15 text-sky-400' },
+  'codebuddy':   { name: 'CodeBuddy',   badge: 'bg-cyan-500/15 text-cyan-400' },
+  'qoder':       { name: 'Qoder',       badge: 'bg-violet-500/15 text-violet-400' },
+  'trae':        { name: 'Trae',        badge: 'bg-emerald-500/15 text-emerald-400' },
 } as const satisfies Record<string, AgentConfigEntry>;
 
 /** All recognized origin values. */

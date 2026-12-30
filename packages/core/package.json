@@ -151,6 +151,7 @@
     "./source-save": "./source-save.ts",
     "./token-hover": "./token-hover.ts",
     "./config-types": "./config-types.ts",
+    "./wallpaper": "./wallpaper.ts",
     "./storage-types": "./storage-types.ts",
     "./workspace-status-types": "./workspace-status-types.ts",
     "./ai-context": "./ai-context.ts",

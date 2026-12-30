@@ -3,6 +3,8 @@ import { schedulePiDailyPing } from "./daily-ping.ts";
 import { createPackageChangesService, MAX_PACKAGE_FILE_BYTES, PACKAGE_CHECKOUT_WAIT_MS, prSettingsSource, REMOTE_PACKAGE_READS, waitAtMost } from "../generated/package-changes-service.ts";
 import { parseDiffToFiles } from "../generated/diff-files.ts";
 import { isSameOriginOrNoOrigin } from "../generated/request-origin.ts";
+import { wallpaperToSave } from "../generated/wallpaper.ts";
+import { handleWallpaperRouteRequest } from "./wallpaper-routes.ts";
 import { decodePathSegment, MALFORMED_PATH_ERROR } from "../generated/path-segment.ts";
 import { likelyAppHtmlEncoding, prewarmAppHtml } from "../generated/app-html.ts";
 import { openPackedApp } from "../generated/packed-app.ts";
@@ -2273,7 +2275,7 @@ export async function startReviewServer(options: {
 		env: process.env,
 	});
 
-	const app = openPackedApp(options.htmlContent, { page: (html) => customThemesPage(html) });
+	const app = openPackedApp(options.htmlContent, { page: (html) => customThemesPage(html, "review") });
 	const requestHostGuard = createRequestHostGuard();
 	// The launch switch's reader (generated/launch-switch.ts): in the background, never awaited.
 	piLaunchSwitch().start();
@@ -3943,6 +3945,10 @@ export async function startReviewServer(options: {
 				return;
 			}
 			json(res, { content: read.content });
+		} else if (url.pathname.startsWith("/api/wallpapers")) {
+			if (!(await handleWallpaperRouteRequest(req, res, url, { isRemote: isRemoteSession(), surface: "review" }))) {
+				handleApiNotFound(res, url.pathname);
+			}
 		} else if (url.pathname === "/api/config" && req.method === "POST") {
 			if (!isSameOriginOrNoOrigin(req.headers.origin ?? null, req.headers.host ?? "", req.headers["sec-fetch-site"])) {
 				json(res, { error: "Cross-origin config writes are not allowed" }, 403);
@@ -3965,6 +3971,8 @@ export async function startReviewServer(options: {
 				}
 				if (body.reviewDefaults !== undefined) toSave.reviewDefaults = body.reviewDefaults;
 				if (body.theme !== undefined) toSave.theme = body.theme;
+				const wallpaper = wallpaperToSave(body);
+				if (wallpaper) toSave.wallpaper = wallpaper;
 				if (typeof body.autoUpdate === "boolean") toSave.autoUpdate = body.autoUpdate;
 				if (typeof body.updateCheck === "boolean") toSave.updateCheck = body.updateCheck;
 				// The agent tool switch: boolean only; it applies to the next session.

@@ -132,6 +132,8 @@ import { detectGeneratedFiles, detectGeneratedFilesByName } from "@plannotator/s
 import { getRepoInfo } from "./repo";
 import { createRefCardsWithLinear, refCardRouteResponse, refCardsTailnetAllowed, type RefRunner } from "./ref-cards";
 import { handleImage, handleStarAsk, handleUsageCount, handleLaunchSwitch, handleUpload, handleAgents, handleServerReady, handleApiNotFound, handleFavicon, handleCustomThemesScript, customThemesPage, readDraftGenerationFromBody, readDraftGenerationFromUrl, missingDraftResponse, type OpencodeClient } from "./shared-handlers";
+import { handleWallpaperRoute } from "./wallpaper-routes";
+import { wallpaperToSave } from "@plannotator/core/wallpaper";
 import { launchSwitchService } from "@plannotator/shared/launch-switch";
 import { contentHash } from "./draft";
 import { createReviewDraftSession, localGitDraftTargetKey, localReviewDraftKeys, prDraftTargetKey, type ReviewDraftKeys } from "@plannotator/shared/review-draft";
@@ -1955,7 +1957,7 @@ export async function startReviewServer(
   // The app page is served compressed only to sessions reachable from another
   // device: remote mode or --tailscale (#1617). Local sessions are unchanged.
   const compressAppHtml = isRemote || options.tailnetPublished === true;
-  const app = openPackedApp(htmlContent, { page: (html) => customThemesPage(html) });
+  const app = openPackedApp(htmlContent, { page: (html) => customThemesPage(html, undefined, "review") });
   // Hashed off the request path, so `/api/diff` finds it ready.
   const diagramEngineAssets = createDiagramEngineAssets(options.diagramEngine);
   diagramEngineAssets.warm();
@@ -4150,6 +4152,9 @@ export async function startReviewServer(
 
 
           // API: Update user config (write-back to ~/.plannotator/config.json)
+          const wallpaperResponse = await handleWallpaperRoute(req, url, { isRemote, surface: "review" });
+          if (wallpaperResponse) return wallpaperResponse;
+
           if (url.pathname === "/api/config" && req.method === "POST") {
             if (!isSameOriginOrNoOrigin(req.headers.get("origin"), url.host, req.headers.get("sec-fetch-site"))) {
               return Response.json({ error: "Cross-origin config writes are not allowed" }, { status: 403 });
@@ -4171,6 +4176,8 @@ export async function startReviewServer(
               }
               if (body.reviewDefaults !== undefined) toSave.reviewDefaults = body.reviewDefaults;
               if (body.theme !== undefined) toSave.theme = body.theme;
+              const wallpaper = wallpaperToSave(body);
+              if (wallpaper) toSave.wallpaper = wallpaper;
               if (typeof body.autoUpdate === "boolean") toSave.autoUpdate = body.autoUpdate;
               if (typeof body.updateCheck === "boolean") toSave.updateCheck = body.updateCheck;
               // The agent tool switch: boolean only; it applies to the next session.

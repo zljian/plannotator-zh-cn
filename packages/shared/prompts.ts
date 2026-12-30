@@ -30,6 +30,10 @@ export const PLAN_TOOL_NAMES: Record<PromptRuntime, string> = {
   dsh: "exit_plan_mode",
   zcode: "ExitPlanMode",
   antigravity: "ExitPlanMode",
+  workbuddy: "ExitPlanMode",
+  codebuddy: "ExitPlanMode",
+  qoder: "ExitPlanMode",
+  trae: "ExitPlanMode",
 };
 
 export function getPlanToolName(runtime?: PromptRuntime | null): string {

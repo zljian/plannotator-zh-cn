@@ -1,6 +1,8 @@
 import { piUpdateAdvert } from "./update-advert.ts";
 import { schedulePiDailyPing } from "./daily-ping.ts";
 import { crossOriginRefusalBody, isSameOriginOrNoOrigin } from "../generated/request-origin.ts";
+import { wallpaperToSave } from "../generated/wallpaper.ts";
+import { handleWallpaperRouteRequest } from "./wallpaper-routes.ts";
 import { randomUUID } from "node:crypto";
 import { likelyAppHtmlEncoding, prewarmAppHtml } from "../generated/app-html.ts";
 import { openPackedApp } from "../generated/packed-app.ts";
@@ -387,7 +389,7 @@ export async function startPlanReviewServer(options: {
 	// Lazy cache for in-session archive tab
 	let cachedArchive: { customPath?: string; plans: ArchivedPlan[] } | null = null;
 
-	const app = openPackedApp(options.htmlContent, { page: (html) => customThemesPage(html) });
+	const app = openPackedApp(options.htmlContent, { page: (html) => customThemesPage(html, "plan") });
 	const requestHostGuard = createRequestHostGuard();
 	// The launch switch's reader (generated/launch-switch.ts): in the background, never awaited.
 	piLaunchSwitch().start();
@@ -501,6 +503,10 @@ export async function startPlanReviewServer(options: {
 				},
 				composedLength: composed?.length ?? null,
 			});
+		} else if (url.pathname.startsWith("/api/wallpapers")) {
+			if (!(await handleWallpaperRouteRequest(req, res, url, { isRemote: isRemoteSession(), surface: "plan" }))) {
+				handleApiNotFound(res, url.pathname);
+			}
 		} else if (url.pathname === "/api/config" && req.method === "POST") {
 			if (!isSameOriginOrNoOrigin(req.headers.origin ?? null, req.headers.host ?? "", req.headers["sec-fetch-site"])) {
 				json(res, { error: "Cross-origin config writes are not allowed" }, 403);
@@ -522,6 +528,8 @@ export async function startPlanReviewServer(options: {
 					toSave.displayOptions = displayOptions;
 				}
 				if (body.theme !== undefined) toSave.theme = body.theme;
+				const wallpaper = wallpaperToSave(body);
+				if (wallpaper) toSave.wallpaper = wallpaper;
 				if (typeof body.autoUpdate === "boolean") toSave.autoUpdate = body.autoUpdate;
 				if (typeof body.updateCheck === "boolean") toSave.updateCheck = body.updateCheck;
 				// The agent tool switch: boolean only; it applies to the next session.

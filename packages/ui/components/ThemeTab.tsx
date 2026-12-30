@@ -4,6 +4,7 @@ import { THEME_MODES } from './themeModes';
 import { t } from '../utils/i18n';
 import type { ThemeHalf, ThemeInfo } from '../utils/themeRegistry';
 import { useThemePaletteHalves } from '../hooks/useThemePaletteHalves';
+import { WallpaperSection } from './wallpaper/WallpaperSection';
 
 interface ThemeTabProps {
   onPreview?: () => void;
@@ -175,6 +176,8 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ onPreview, compact }) => {
           })}
         </div>
       </div>
+
+      {!compact && <WallpaperSection />}
     </div>
   );
 };

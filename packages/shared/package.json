@@ -83,6 +83,7 @@
     "./advertised-url": "./advertised-url.ts",
     "./data-dir": "./data-dir.ts",
     "./theme-files": "./theme-files.ts",
+    "./wallpaper-store": "./wallpaper-store.ts",
     "./update-check": "./update-check.ts",
     "./system-trusted-ca": "./system-trusted-ca.ts",
     "./daily-ping": "./daily-ping.ts",

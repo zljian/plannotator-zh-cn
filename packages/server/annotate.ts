@@ -22,6 +22,8 @@ import { getSourceRepoInfo } from "./repo";
 import { createRefCardsWithLinear, refCardRouteResponse, refCardsTailnetAllowed, type RefRunner } from "./ref-cards";
 import type { Origin } from "@plannotator/shared/agents";
 import { handleAnnotateMedia, handleImage, handleStarAsk, handleUsageCount, handleLaunchSwitch, handleUpload, handleServerReady, handleApiNotFound, handleFavicon, handleCustomThemesScript, customThemesPage, handleReferenceSkills, handleReferenceSkillContent, handleSaveNotes, readDraftGenerationFromBody, readDraftGenerationFromUrl, missingDraftResponse } from "./shared-handlers";
+import { handleWallpaperRoute } from "./wallpaper-routes";
+import { wallpaperToSave } from "@plannotator/core/wallpaper";
 import { launchSwitchService } from "@plannotator/shared/launch-switch";
 import { handleDoc, handleDocExists, handleFileBrowserFiles, handleObsidianVaults, handleObsidianFiles, handleObsidianDoc, resolveAllowedDocPath, type FolderAnnotateHistory } from "./reference-handlers";
 import { closeAllFileBrowserWatchers, handleFileBrowserFilesStream } from "./reference-watch";
@@ -370,7 +372,7 @@ export async function startAnnotateServer(
   // The app page is served compressed only to sessions reachable from another
   // device: remote mode or --tailscale (#1617). Local sessions are unchanged.
   const compressAppHtml = isRemote || options.tailnetPublished === true;
-  const app = openPackedApp(htmlContent, { page: (html) => customThemesPage(html) });
+  const app = openPackedApp(htmlContent, { page: (html) => customThemesPage(html, undefined, "annotate") });
   // Save to Notion uses the server's NOTION_TOKEN: never for a session another device can open.
   const notionAvailable = isNotionAvailable(isRemote || options.tailnetPublished === true);
   const wslFlag = await isWSL();
@@ -1250,6 +1252,9 @@ export async function startAnnotateServer(
 
 
           // API: Update user config (write-back to ~/.plannotator/config.json)
+          const wallpaperResponse = await handleWallpaperRoute(req, url, { isRemote, surface: "annotate" });
+          if (wallpaperResponse) return wallpaperResponse;
+
           if (url.pathname === "/api/config" && req.method === "POST") {
             if (!isSameOriginOrNoOrigin(req.headers.get("origin"), url.host, req.headers.get("sec-fetch-site"))) {
               return Response.json({ error: "Cross-origin config writes are not allowed" }, { status: 403 });
@@ -1270,6 +1275,8 @@ export async function startAnnotateServer(
                 toSave.displayOptions = displayOptions;
               }
               if (body.theme !== undefined) toSave.theme = body.theme;
+              const wallpaper = wallpaperToSave(body);
+              if (wallpaper) toSave.wallpaper = wallpaper;
               if (typeof body.autoUpdate === "boolean") toSave.autoUpdate = body.autoUpdate;
               if (typeof body.updateCheck === "boolean") toSave.updateCheck = body.updateCheck;
               // The agent tool switch: boolean only; it applies to the next session.

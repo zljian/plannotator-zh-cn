@@ -78,6 +78,9 @@ export function detectOrigin(
     env.OPENCODE ? "opencode" :
     env.GEMINI_CLI ? "gemini-cli" :
     (env.QWEN_CODE_SESSION_ID || env.QWEN_CODE === "1") ? "qwen-code" :
+    (env.WORKBUDDY_SESSION_ID || env.WORKBUDDY_PROJECT_ID) && !hasOtherAgentMarker(env) ? "workbuddy" :
+    env.QODER_PROJECT_DIR && !hasOtherAgentMarker(env) ? "qoder" :
+    env.CODEBUDDY_SESSION_ID && !env.WORKBUDDY_SESSION_ID && !hasOtherAgentMarker(env) ? "codebuddy" :
     (env.ZCODE_SESSION_ID || env.ZCODE_PROJECT_DIR || env.ZCODE_PLUGIN_ROOT) &&
       !hasOtherAgentMarker(env) ? "zcode" :
     isAntigravityConversationId(env.ANTIGRAVITY_CONVERSATION_ID) && !hasOtherAgentMarker(env) ? "antigravity" :

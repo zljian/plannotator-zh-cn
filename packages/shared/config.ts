@@ -26,7 +26,7 @@ import {
 import { execSync } from "child_process";
 import { homedir } from "os";
 
-import type { DefaultDiffType, DiffLineBgIntensity, DiffOptions, DisplayOptions, JjDefaultDiffType, ReviewDefaults, ThemeConfig } from '@plannotator/core/config-types';
+import type { DefaultDiffType, DiffLineBgIntensity, DiffOptions, DisplayOptions, JjDefaultDiffType, ReviewDefaults, ThemeConfig, WallpaperConfig } from '@plannotator/core/config-types';
 import { parseAgentSwitchConfig, agentSwitchConfigValue, type AgentSwitchConfigValue } from './agent-switch';
 import { isLocalhostSubdomain } from './loopback-host';
 import { INBOX_TOOL_NAME, inboxAgentWords, inboxNoteHoldsRules, inboxReminderCustomText, inboxReminderFor, inboxReminderRulesText } from './inbox/connection';
@@ -66,7 +66,11 @@ export type PromptRuntime =
   | "qwen-code"
   | "dsh"
   | "zcode"
-  | "antigravity";
+  | "antigravity"
+  | "workbuddy"
+  | "codebuddy"
+  | "qoder"
+  | "trae";
 
 interface PromptSectionConfig {
   [key: string]: string | Partial<Record<PromptRuntime, PromptSectionOverrides>> | undefined;
@@ -217,6 +221,8 @@ export interface PlannotatorConfig {
    * runs on its own random port).
    */
   theme?: ThemeConfig;
+  /** Background wallpaper over the palette (packages/core/wallpaper.ts); default off. */
+  wallpaper?: WallpaperConfig;
   prompts?: PromptConfig;
   conventionalComments?: boolean;
   /** null = explicitly cleared (use defaults), undefined = not set */
@@ -2118,6 +2124,7 @@ export function getServerConfig(
   displayOptions?: DisplayOptions;
   reviewDefaults?: ReviewDefaults;
   theme?: ThemeConfig;
+  wallpaper?: WallpaperConfig;
   reviewAnalysis: NonNullable<PlannotatorConfig["reviewAnalysis"]>;
   gitUser?: string;
   conventionalComments?: boolean;
@@ -2156,6 +2163,7 @@ export function getServerConfig(
     ...displayOptionsAdvert(cfg.displayOptions),
     ...(cfg.reviewDefaults !== undefined && { reviewDefaults: cfg.reviewDefaults }),
     ...(cfg.theme !== undefined && { theme: cfg.theme }),
+    ...(cfg.wallpaper !== undefined && { wallpaper: cfg.wallpaper }),
     // These values gate server-side work, so always make the resolved defaults
     // explicit. The client must not revive a stale cookie that disagrees with
     // the server when the config leaves either optional leaf unset.
