@@ -101,6 +101,7 @@ export const WallpaperSection: React.FC = () => {
   const [notice, setNotice] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const zipInputRef = useRef<HTMLInputElement | null>(null);
   const configRef = useRef(config);
   configRef.current = config;
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -257,6 +258,40 @@ export const WallpaperSection: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
+  const onPickZip = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 32 * 1024 * 1024) {
+      setNotice({ kind: 'error', text: t('Theme package exceeds the 32 MiB limit') });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const base64 = result.includes(',') ? result.slice(result.indexOf(',') + 1) : result;
+      void importZip({ zipBase64: base64, fileName: file.name }, `zip:${file.name}`);
+    };
+    reader.onerror = () => setNotice({ kind: 'error', text: t('Could not read the image file.') });
+    reader.readAsDataURL(file);
+  };
+
+  const importZip = async (payload: { zipBase64: string; fileName?: string }, key: string) => {
+    setBusy(key);
+    setNotice(null);
+    try {
+      const body = await postJson('/api/wallpapers/import-zip', payload);
+      if (body.wallpaper) setConfig(body.wallpaper as WallpaperConfig);
+      await refreshActive(true);
+      await refreshLocal();
+      setNotice({ kind: 'ok', text: t('Wallpaper applied.') });
+    } catch (err) {
+      setNotice({ kind: 'error', text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const removeCached = async (sourceId: string) => {
     setBusy(`del:${sourceId}`);
     try {
@@ -281,7 +316,7 @@ export const WallpaperSection: React.FC = () => {
         (it.tags ?? []).some((tag) => tag.toLowerCase().includes(q)),
     );
   }, [gallery, query]);
-  const localOnly = useMemo(() => cachedItems.filter((i) => i.sourceType === 'local'), [cachedItems]);
+  const libraryItems = useMemo(() => cachedItems, [cachedItems]);
 
   return (
     <div className="space-y-3 border-t border-border pt-5">
@@ -371,7 +406,7 @@ export const WallpaperSection: React.FC = () => {
             subTab === 'local' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
           }`}
         >
-          {t('My images ({count})', { count: localOnly.length })}
+          {t('My images ({count})', { count: libraryItems.length })}
         </button>
         <button
           type="button"
@@ -503,12 +538,27 @@ export const WallpaperSection: React.FC = () => {
             >
               {busy?.startsWith('file:') ? t('Importing…') : t('Upload image (PNG, JPEG, WebP)')}
             </button>
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => zipInputRef.current?.click()}
+              className="px-2.5 py-1.5 rounded-md text-xs font-medium bg-muted text-foreground hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
+            >
+              {busy?.startsWith('zip:') ? t('Importing…') : t('Import DreamSkin ZIP')}
+            </button>
             <input
               ref={fileInputRef}
               type="file"
               accept="image/png,image/jpeg,image/webp"
               className="hidden"
               onChange={onPickFile}
+            />
+            <input
+              ref={zipInputRef}
+              type="file"
+              accept=".zip,application/zip"
+              className="hidden"
+              onChange={onPickZip}
             />
           </div>
           <div className="flex gap-2">
@@ -529,9 +579,9 @@ export const WallpaperSection: React.FC = () => {
             </button>
           </div>
 
-          {localOnly.length > 0 && (
+          {libraryItems.length > 0 && (
             <div className="grid grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
-              {localOnly.map((item) => {
+              {libraryItems.map((item) => {
                 const selected = config.sourceId === item.id;
                 return (
                   <div

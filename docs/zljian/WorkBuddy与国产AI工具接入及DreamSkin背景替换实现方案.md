@@ -13,6 +13,7 @@
 - 安装/卸载：`plannotator install-hooks` / `plannotator uninstall-hooks`（支持 `--origin`、`--all`、`--target`、`--config-dir`、`--binary`），同时安装带 `<!-- plannotator-managed -->` 标记的主动审阅技能 `plannotator-plan-review`。
 - DreamSkin 壁纸：`Settings → Theme` 新增“背景壁纸”面板（画廊分页浏览/搜索过滤、许可证标注、本地图片上传/绝对路径导入、遮罩/面板透明度与焦点滑块、配色开关与“扩展到代码评审/批注页”开关）；也可通过 `plannotator wallpaper list|search|apply|local|off|remove` 命令操作。
 - 壁纸默认仅作用于计划评审页，首屏无闪注入，关闭后完整恢复原有主题变量；`theme.css` 从不读取、写入或注入。
+- 支持导入本地下载好的 DreamSkin `.zip` 主题包（设置 → 主题 → 我的图片 →「导入 DreamSkin ZIP」，或 CLI `plannotator wallpaper zip <包路径>`，接口 `POST /api/wallpapers/import-zip`），离线校验 SHA-256/路径安全后按内容哈希缓存并应用 DreamSkin 配色（`art.focusX/Y` 的 0..1 小数已换算为 0..100% 焦点）。
 
 ---
 

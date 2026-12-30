@@ -1550,4 +1550,6 @@ export const zhCN: Record<string, string> = {
   'Or enter an absolute image path on this computer…': '或输入本机图片的绝对路径…',
   'Use path': '使用路径',
   'Remove from cache': '从缓存中移除',
+  'Import DreamSkin ZIP': '导入 DreamSkin ZIP 包',
+  'Theme package exceeds the 32 MiB limit': '主题包超过 32 MiB 上限',
 };

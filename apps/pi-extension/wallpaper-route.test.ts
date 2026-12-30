@@ -45,6 +45,12 @@ describe("Pi wallpaper routes and page injection", () => {
         body: JSON.stringify({ dataBase64: PNG_BYTES.toString("base64") }),
       });
       expect(cross.status).toBe(403);
+      const crossZip = await fetch(`${server.url}/api/wallpapers/import-zip`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://evil.example" },
+        body: JSON.stringify({ zipBase64: "AAAA" }),
+      });
+      expect(crossZip.status).toBe(403);
 
       const imported = await fetch(`${server.url}/api/wallpapers/local`, {
         method: "POST",

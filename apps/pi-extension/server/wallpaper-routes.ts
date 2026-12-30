@@ -12,6 +12,7 @@ import {
 	currentWallpaperConfig,
 	deleteCachedWallpaper,
 	importDreamSkinWallpaper,
+	importDreamSkinZipPackage,
 	importLocalWallpaper,
 	listLocalWallpapers,
 	readWallpaperImage,
@@ -120,6 +121,17 @@ export async function handleWallpaperRouteRequest(
 				json(res, result.body, result.status);
 			} catch {
 				json(res, { error: "Invalid JSON body" }, 400);
+			}
+			return true;
+		}
+		if (url.pathname === "/api/wallpapers/import-zip") {
+			const buf = await readCappedBuffer(req, 50 * 1024 * 1024);
+			if (!buf) { json(res, { error: "Theme package exceeds the size limit" }, 413); return true; }
+			try {
+				const result = importDreamSkinZipPackage(JSON.parse(buf.toString("utf8")), undefined, { allowPathImport: !options.isRemote });
+				json(res, result.body, result.status);
+			} catch {
+				json(res, { error: "Invalid request body" }, 400);
 			}
 			return true;
 		}

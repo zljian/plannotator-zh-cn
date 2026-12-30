@@ -360,12 +360,14 @@ export function extractDreamSkinZip(zip: Buffer, options: { expectedSha256?: str
   const art = (themeJson.art && typeof themeJson.art === "object" ? themeJson.art : options.fallbackMeta?.art) as DreamSkinArt | undefined;
   const colors = (themeJson.colors && typeof themeJson.colors === "object" ? themeJson.colors : options.fallbackMeta?.colors) as DreamSkinColors | undefined;
 
+  const publisher = manifest.publisher && typeof manifest.publisher === "object" ? (manifest.publisher as Record<string, unknown>) : undefined;
+  const manifestAuthor = typeof publisher?.displayName === "string" ? publisher.displayName : undefined;
   return {
     meta: {
       sourceType: "dreamskin",
       name: typeof themeJson.name === "string" && themeJson.name.trim() ? themeJson.name : (options.fallbackMeta?.name ?? options.versionId),
-      author: typeof options.fallbackMeta?.author === "string" ? options.fallbackMeta.author : undefined,
-      license: typeof options.fallbackMeta?.license === "string" ? options.fallbackMeta.license : "unknown",
+      author: typeof options.fallbackMeta?.author === "string" ? options.fallbackMeta.author : manifestAuthor,
+      license: typeof options.fallbackMeta?.license === "string" ? options.fallbackMeta.license : (typeof manifest.license === "string" && manifest.license.trim() ? manifest.license : "unknown"),
       sourceUrl: `https://dreamskin.cc/gallery?theme=${options.versionId}`,
       appearance: typeof themeJson.appearance === "string" ? themeJson.appearance : options.fallbackMeta?.appearance,
       art,
@@ -640,21 +642,78 @@ export function applyCachedWallpaper(rawBody: unknown, dataDir: string = getPlan
   return { status: 200, body: { ok: true, item: toSummary(meta), wallpaper: currentWallpaperConfig() } };
 }
 
+/** DreamSkin theme.json art.focusX/focusY are 0..1 fractions; accept 0..100 percentages too. */
+function focusPercent(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 50;
+  const scaled = value >= 0 && value <= 1 ? value * 100 : value;
+  return Math.round(Math.min(100, Math.max(0, scaled)) * 100) / 100;
+}
+
 function applyImportedWallpaper(meta: WallpaperMeta, dataDir: string): void {
   const current = currentWallpaperConfig();
   const art = meta.art;
+  const hasColors = !!meta.colors && Object.keys(meta.colors).length > 0;
   const next: WallpaperConfig = {
     ...current,
     enabled: true,
     sourceId: meta.id,
     sourceType: meta.sourceType,
     overlayOpacity: overlayDefaultForTaskMode(art?.taskMode),
-    focusX: typeof art?.focusX === "number" && Number.isFinite(art.focusX) ? Math.min(100, Math.max(0, art.focusX)) : 50,
-    focusY: typeof art?.focusY === "number" && Number.isFinite(art.focusY) ? Math.min(100, Math.max(0, art.focusY)) : 50,
+    focusX: focusPercent(art?.focusX),
+    focusY: focusPercent(art?.focusY),
     palette: meta.colors ? dreamSkinToPalette(meta.colors) : {},
-    applyPalette: meta.sourceType === "dreamskin" ? true : false,
+    applyPalette: hasColors ? true : meta.sourceType === "dreamskin",
   };
   saveConfig({ wallpaper: next });
+}
+
+/**
+ * Import a local DreamSkin theme package (.zip, downloaded from dreamskin.cc) without any network call.
+ * Stores it under a content-derived `local_<sha256>` cache id (theme.json carries `themeId` like `taeyeon`,
+ * not a `ver_...` id) with its DreamSkin palette, focus and licence metadata. `theme.css` is never used.
+ */
+export function importDreamSkinZipPackage(
+  rawBody: unknown,
+  dataDir: string = getPlannotatorDataDir(),
+  options: { allowPathImport: boolean },
+): { status: number; body: Record<string, unknown> } {
+  const body = (rawBody && typeof rawBody === "object" ? rawBody : {}) as Record<string, unknown>;
+  let zipBytes: Buffer | null = null;
+  try {
+    if (typeof body.path === "string" && body.path.trim()) {
+      if (!options.allowPathImport) return { status: 403, body: { error: "Local path import is only available for local sessions; upload a file instead." } };
+      if (!isAbsolute(body.path)) return { status: 400, body: { error: "ZIP path must be an absolute path" } };
+      if (!existsSync(body.path) || !statSync(body.path).isFile()) return { status: 400, body: { error: "ZIP file does not exist at that path" } };
+      if (statSync(body.path).size > MAX_ZIP_BYTES) return { status: 400, body: { error: "Theme package exceeds the 32 MiB limit" } };
+      zipBytes = readFileSync(body.path);
+    } else if (typeof body.zipBase64 === "string" && body.zipBase64) {
+      if (body.zipBase64.length > Math.ceil((MAX_ZIP_BYTES * 4) / 3) + 1024) {
+        return { status: 400, body: { error: "Theme package exceeds the 32 MiB limit" } };
+      }
+      zipBytes = Buffer.from(body.zipBase64, "base64");
+      if (zipBytes.length > MAX_ZIP_BYTES) return { status: 400, body: { error: "Theme package exceeds the 32 MiB limit" } };
+    } else {
+      return { status: 400, body: { error: "Provide an absolute ZIP path or zipBase64" } };
+    }
+
+    const id = `local_${sha256Hex(zipBytes).slice(0, 20)}`;
+    let meta = readWallpaperMeta(dataDir, id);
+    if (!meta) {
+      const extracted = extractDreamSkinZip(zipBytes, { versionId: id });
+      meta = {
+        ...extracted.meta,
+        id,
+        imageFile: `image.${extracted.imageExt}`,
+        addedAt: Date.now(),
+      };
+      writeItemToCache(dataDir, meta, extracted.imageBytes);
+      enforceCacheBudget(dataDir, id);
+    }
+    applyImportedWallpaper(meta, dataDir);
+    return { status: 200, body: { ok: true, item: toSummary(meta), wallpaper: currentWallpaperConfig() } };
+  } catch (err) {
+    return { status: 400, body: { error: err instanceof Error ? err.message : String(err) } };
+  }
 }
 
 export function currentWallpaperConfig(): WallpaperConfig {

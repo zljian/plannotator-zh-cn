@@ -16,6 +16,7 @@ import { loadConfig, saveConfig } from "@plannotator/shared/config";
 import {
   deleteCachedWallpaper,
   importDreamSkinWallpaper,
+  importDreamSkinZipPackage,
   importLocalWallpaper,
   wallpaperListAnswer,
   type DreamSkinCatalogItem,
@@ -28,6 +29,7 @@ export const WALLPAPER_COMMAND_USAGE = [
   "  plannotator wallpaper search <query> [--json]",
   "  plannotator wallpaper apply <ver_...> ",
   "  plannotator wallpaper local <image-path>",
+  "  plannotator wallpaper zip <dreamskin-package.zip>",
   "  plannotator wallpaper off",
   "  plannotator wallpaper remove <source-id>",
   "",
@@ -169,6 +171,16 @@ export async function runWallpaperCommand(argv: string[], deps: WallpaperCommand
     if (result.status !== 200) return refuse(typeof result.body.error === "string" ? result.body.error : "local import failed");
     const item = result.body.item as { name?: string; id?: string } | undefined;
     say(`Using local wallpaper "${item?.name ?? file}" (${item?.id ?? ""}). New plan pages show it now.`);
+    return 0;
+  }
+
+  if (sub === "zip") {
+    if (args.length !== 1 || args[0]!.startsWith("-")) return usage("wallpaper zip takes one DreamSkin .zip package path.");
+    const file = resolve(deps.cwd, args[0]!);
+    const result = importDreamSkinZipPackage({ path: file }, deps.dataDir, { allowPathImport: true });
+    if (result.status !== 200) return refuse(typeof result.body.error === "string" ? result.body.error : "zip import failed");
+    const item = result.body.item as { name?: string; id?: string } | undefined;
+    say(`Using DreamSkin package "${item?.name ?? file}" (${item?.id ?? ""}). New plan pages show it now.`);
     return 0;
   }
 

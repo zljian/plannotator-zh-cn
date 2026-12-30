@@ -5,7 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import {
+  applyCachedWallpaper,
   extractDreamSkinZip,
+  importDreamSkinZipPackage,
   importDreamSkinWallpaper,
   importLocalWallpaper,
   pageWithWallpaper,
@@ -129,6 +131,10 @@ function mockDownloader(zip: Buffer, calls: string[]): WallpaperDownloader {
       })),
     };
   };
+}
+
+function metaFilesRaw(dir: string): string[] {
+  return readdirSync(dir).map((f) => readFileSync(join(dir, f), "utf8"));
 }
 
 const KEYS = ["PLANNOTATOR_DATA_DIR"] as const;
@@ -267,6 +273,56 @@ describe("wallpaper cache, local import, upstream list/preview and first-paint p
     const p2 = await wallpaperPreviewAnswer(new URLSearchParams(`id=${VERSION_ID}`), dataDir, { download });
     expect(p2.status).toBe(200);
     expect(calls.length).toBe(callsBefore); // served from previews cache
+  });
+
+  test("importDreamSkinZipPackage imports an offline DreamSkin .zip (fractional focus, 8-digit alpha hex, manifest licence) with theme.css never written", () => {
+    const zip = buildZip([
+      { name: "manifest.json", data: JSON.stringify({
+        themeId: "taeyeon",
+        license: "All Rights Reserved",
+        publisher: { id: "joey", displayName: "joey" },
+        files: [{ path: "background.png", bytes: PNG_BYTES.length }],
+      }) },
+      { name: "theme.json", data: JSON.stringify({
+        name: "霓虹夜色中的静谧凝望",
+        image: "background.png",
+        art: { focusX: 0.5, focusY: 0.25, taskMode: "ambient" },
+        colors: { background: "#111315", panel: "#1e1e1e55", text: "#eef0f2", accent: "#0f75c8" },
+      }) },
+      { name: "background.png", data: PNG_BYTES, method: 0 },
+      { name: "theme.css", data: "body{background:url(https://evil.example)}" },
+    ]);
+    const zipPath = join(dataDir, "taeyeon-0.1.0.zip");
+    writeFileSync(zipPath, zip);
+
+    expect(importDreamSkinZipPackage({ path: zipPath }, dataDir, { allowPathImport: false }).status).toBe(403);
+    expect(importDreamSkinZipPackage({ path: "relative.zip" }, dataDir, { allowPathImport: true }).status).toBe(400);
+
+    const byPath = importDreamSkinZipPackage({ path: zipPath }, dataDir, { allowPathImport: true });
+    expect(byPath.status).toBe(200);
+    const item = byPath.body.item as { id: string; name: string; author?: string; license?: string };
+    const wp = byPath.body.wallpaper as { enabled: boolean; sourceId: string; sourceType: string; applyPalette: boolean; focusX: number; focusY: number; palette: Record<string, string> };
+    expect(item.id).toMatch(/^local_[a-f0-9]{20}$/);
+    expect(item.name).toBe("霓虹夜色中的静谧凝望");
+    expect(item.author).toBe("joey");
+    expect(item.license).toBe("All Rights Reserved");
+    expect(wp.enabled).toBe(true);
+    expect(item.sourceType).toBe("dreamskin"); // cached item keeps DreamSkin metadata
+    expect(wp.sourceType).toBe("local"); // config sourceType follows its local_<hash> cache id
+    expect(wp.applyPalette).toBe(true); // DreamSkin colors still apply
+    expect(wp.focusX).toBe(50);
+    expect(wp.focusY).toBe(25);
+    expect(wp.palette.card).toBeDefined();
+
+    const files = readdirSync(join(dataDir, "wallpapers", "items", item.id)).sort();
+    expect(files).toEqual(["image.png", "meta.json"]);
+    expect(JSON.stringify(metaFilesRaw(join(dataDir, "wallpapers", "items", item.id)))).not.toContain("evil.example");
+
+    // Re-import via zipBase64 hits the content-addressed cache and re-applies offline.
+    const byB64 = importDreamSkinZipPackage({ zipBase64: zip.toString("base64") }, dataDir, { allowPathImport: false });
+    expect(byB64.status).toBe(200);
+    expect((byB64.body.item as { id: string }).id).toBe(item.id);
+    expect(applyCachedWallpaper({ sourceId: item.id }, dataDir).status).toBe(200);
   });
 
   test("pageWithWallpaper is byte-identical when off, plan-only by default and cached by reference when active", async () => {
