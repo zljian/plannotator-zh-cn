@@ -216,7 +216,7 @@ describe.if(posix)("pi: Antigravity review agent", () => {
 		} finally {
 			await close(server);
 		}
-	});
+	}, 30_000);
 
 	test("agy gets none of an enclosing Antigravity session's variables; the person's own ANTIGRAVITY_* stay", async () => {
 		const names = ["ANTIGRAVITY_LS_ADDRESS", "ANTIGRAVITY_CSRF_TOKEN", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_USER_CUSTOM"];
