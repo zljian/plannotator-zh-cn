@@ -9,5 +9,6 @@
   "packages/inbox/tour/Tour.tsx",
   "packages/inbox/pulls/pullReview.test.tsx",
   "packages/inbox/board/BoardPage.tsx",
-  "packages/inbox/accountsSection.test.tsx"
+  "packages/inbox/accountsSection.test.tsx",
+  "packages/inbox/i18n/zh-CN.ts"
 ]
