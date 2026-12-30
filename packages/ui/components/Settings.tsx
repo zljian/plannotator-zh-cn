@@ -101,7 +101,7 @@ import { REVIEW_SETTINGS_TAB_LABEL } from './settings/reviewSettingsWords';
 import { isImeCompositionKey } from '../utils/commentSubmitKey';
 import { getCopyShimmerOffered } from '../utils/copyShimmer';
 import { getLocaleSwitchOffered, t } from '../utils/i18n';
-import { UI_TRANSLATIONS } from '../i18n';
+import { UI_TRANSLATED_LOCALES } from '../i18n';
 
 // Kept for hosts that imported them from here; Settings → Reviews owns them now.
 export { TOKEN_HOVER_TRIGGER_OPTIONS, TOKEN_HOVER_DELAY_OPTIONS, type TokenHoverDelayOption } from './settings/reviewSettingsWords';
@@ -1200,7 +1200,7 @@ export const Settings: React.FC<SettingsProps> = ({ taterMode, onTaterModeChange
                             className="w-full px-3 py-2 bg-muted rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary/50 cursor-pointer"
                           >
                             <option value="en">English</option>
-                            {Object.keys(UI_TRANSLATIONS).map((locale) => (
+                            {UI_TRANSLATED_LOCALES.map((locale) => (
                               <option key={locale} value={locale}>
                                 {locale === 'zh-CN' ? '简体中文' : locale}
                               </option>

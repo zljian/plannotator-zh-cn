@@ -21,7 +21,7 @@ import type { ReaderInit } from "../reader-protocol";
 import { onMessage, post } from "./bridge";
 import { ReaderApp } from "./App";
 import { themeSupportsHalf } from "@plannotator/ui/utils/themeRegistry";
-import { UI_TRANSLATIONS } from "@plannotator/ui/i18n";
+import { zhCN as uiZhCN } from "@plannotator/ui/i18n/zh-CN";
 import { setTranslations, setDomTranslationEnabled, getTranslations } from "@plannotator/ui/utils/i18n";
 import { startDomTranslation } from "@plannotator/ui/utils/domTranslate";
 import { zhCN as reviewZhCN } from "@plannotator/review-editor/i18n/zh-CN";
@@ -48,7 +48,7 @@ document.documentElement.classList.add("pn-vscode");
 // 同一份中文字典并启用 DOM 安全网（阅读器渲染的 guide-viewer / review-editor
 // 组件与网页端共用）。不注入时逐字节维持英文。
 if (document.documentElement.lang.toLowerCase().startsWith("zh")) {
-  setTranslations({ ...UI_TRANSLATIONS["zh-CN"], ...reviewZhCN });
+  setTranslations({ ...uiZhCN, ...reviewZhCN });
   setDomTranslationEnabled(true);
   startDomTranslation(getTranslations);
 }

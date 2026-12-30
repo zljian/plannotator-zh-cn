@@ -8,7 +8,7 @@ import { straightInSetting } from '../data/actions/straightIn';
 import { type AgentToolHost, type InboxCookieHost, type InboxExperimentalSettings, type InboxStorageModel, type MachineView, type SettingsModel } from '../api';
 import { FoldChev } from '@plannotator/ui/components/inbox-thread/FoldChev';
 import { t } from '@plannotator/ui/utils/i18n';
-import { currentUiLocale, UI_TRANSLATIONS, UI_LOCALE_STORAGE_KEY } from '@plannotator/ui/i18n';
+import { currentUiLocale, UI_TRANSLATED_LOCALES, UI_LOCALE_STORAGE_KEY } from '@plannotator/ui/i18n';
 import { storage } from '@plannotator/ui/utils/storage';
 import { cookieHostDescription } from '@plannotator/ui/hooks/useCookieHostSetting';
 import { formatBytes, formatCount, plural, tildePath } from '../format';
@@ -310,7 +310,7 @@ function GeneralSection({
                 style={{ height: 34, padding: '0 8px', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--card)', color: 'var(--foreground)', font: 'inherit', fontSize: 'var(--ib-fs-13, 13px)', cursor: 'pointer' }}
               >
                 <option value="en">English</option>
-                {Object.keys(UI_TRANSLATIONS).map((locale) => (
+                {UI_TRANSLATED_LOCALES.map((locale) => (
                   <option key={locale} value={locale}>{locale === 'zh-CN' ? '简体中文' : locale}</option>
                 ))}
               </select>
