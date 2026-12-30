@@ -338,7 +338,11 @@ describe('one publish, reached two ways', () => {
     expect(build < creds && creds < g && g < mark && mark < sync && sync < types && types < record && record < inval).toBe(true);
     expect(publish.steps![g]!.env?.EVENT_NAME).toBe('${{ github.event_name }}');
     expect(publish.steps![g]!.id).toBe('guard');
-    for (const s of publish.steps!.slice(g + 1)) expect(s.if, s.name).toBe("steps.guard.outputs.publish == 'true'");
+    // This fork has no AWS deploy role by default: skip the credentials, the guard and every bucket write
+    // when AWS_ROLE_ARN is unset, so a push without secrets publishes nothing instead of failing the run.
+    expect(publish.steps![creds]!.if, 'credentials').toBe("env.AWS_ROLE_ARN != ''");
+    expect(publish.steps![g]!.if, 'guard').toBe("env.AWS_ROLE_ARN != ''");
+    for (const s of publish.steps!.slice(g + 1)) expect(s.if, s.name).toBe("env.AWS_ROLE_ARN != '' && steps.guard.outputs.publish == 'true'");
     expect(publish.steps![sync]!.run).toContain(`--exclude "${LIVE_PREFIX}*"`);
   });
 
