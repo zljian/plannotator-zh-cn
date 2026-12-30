@@ -342,6 +342,9 @@ jobs:
     environment: production
     env:
       CANDIDATE: ${{ needs.detect-changes.outputs.sha || needs.site-lane.outputs.sha }}
+      # A fork without the deploy role's secret keeps building but skips publishing,
+      # instead of failing the run on missing AWS credentials.
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -361,6 +364,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configure AWS credentials
+        if: env.AWS_ROLE_ARN != ''
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
@@ -374,6 +378,7 @@ jobs:
       # and the job ends green with a notice saying why.
       - name: Publish only a commit newer than the live one
         id: guard
+        if: env.AWS_ROLE_ARN != ''
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
@@ -384,7 +389,7 @@ jobs:
       # run) leaves both commits named, and the guard refuses anything older
       # than either. The older record goes once the tree is up (below).
       - name: Add this commit to the live record
-        if: steps.guard.outputs.publish == 'true'
+        if: env.AWS_ROLE_ARN != '' && steps.guard.outputs.publish == 'true'
         run: bun run scripts/site-deploy.ts mark
 
       # The site's videos are not in the repository: they are uploaded by hand
@@ -394,7 +399,7 @@ jobs:
       # loads. See "Videos" in docs/agent-guides/project-and-development.md.
       # _site-deploy/ is the record of the live commit, written below.
       - name: Deploy to S3
-        if: steps.guard.outputs.publish == 'true'
+        if: env.AWS_ROLE_ARN != '' && steps.guard.outputs.publish == 'true'
         run: >-
           aws s3 sync apps/marketing/dist/ s3://plannotator-marketing/ --delete
           --exclude "assets/*.mp4" --exclude "assets/*.webm"
@@ -405,7 +410,7 @@ jobs:
       # Every .md and .txt the build emits goes up again with UTF-8 named
       # (apps/marketing/llms.test.ts checks the patterns cover them).
       - name: Set the agent pages' content type
-        if: steps.guard.outputs.publish == 'true'
+        if: env.AWS_ROLE_ARN != '' && steps.guard.outputs.publish == 'true'
         run: |
           aws s3 cp apps/marketing/dist/ s3://plannotator-marketing/ --recursive \
             --exclude "*" --include "*.md" \
@@ -417,11 +422,11 @@ jobs:
       # The bucket holds this commit's tree now: live.txt names it and the
       # older records go, before the invalidation.
       - name: Record the live commit
-        if: steps.guard.outputs.publish == 'true'
+        if: env.AWS_ROLE_ARN != '' && steps.guard.outputs.publish == 'true'
         run: bun run scripts/site-deploy.ts record
 
       - name: Invalidate CloudFront
-        if: steps.guard.outputs.publish == 'true'
+        if: env.AWS_ROLE_ARN != '' && steps.guard.outputs.publish == 'true'
         run: |
           aws cloudfront create-invalidation \
             --distribution-id E284ON0A27O2H6 \
@@ -446,6 +451,8 @@ jobs:
       contents: read
       id-token: write
     environment: production
+    env:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -463,15 +470,18 @@ jobs:
         run: bun run build:portal
 
       - name: Configure AWS credentials
+        if: env.AWS_ROLE_ARN != ''
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: us-east-1
 
       - name: Deploy to S3
+        if: env.AWS_ROLE_ARN != ''
         run: aws s3 sync apps/portal/dist/ s3://plannotator-portal/ --delete
 
       - name: Invalidate CloudFront
+        if: env.AWS_ROLE_ARN != ''
         run: |
           aws cloudfront create-invalidation \
             --distribution-id EP0KB9EFUWYXR \
@@ -487,6 +497,9 @@ jobs:
     permissions:
       contents: read
     environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -509,6 +522,7 @@ jobs:
         run: bun test
 
       - name: Deploy to Cloudflare
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         working-directory: apps/paste-service
         run: npx wrangler deploy
         env:
@@ -525,6 +539,9 @@ jobs:
     permissions:
       contents: read
     environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -539,6 +556,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Deploy to Cloudflare
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         working-directory: apps/waitlist-service
         run: npx wrangler deploy
         env:
