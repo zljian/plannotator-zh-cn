@@ -1273,11 +1273,12 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
           aria-modal="true"
           aria-label={isGlobal ? globalCommentLabel('label', 'Global comment') : t('Comment')}
           tabIndex={-1}
-          className={`relative w-full max-w-xl max-h-full min-h-0 bg-popover border border-border rounded-xl shadow-2xl flex flex-col ${
+          className={`relative w-full max-w-xl max-h-full min-h-0 bg-popover text-popover-foreground border border-border/60 rounded-2xl flex flex-col outline-none focus:outline-none ${
             showsSkillMenu ? 'overflow-visible' : 'overflow-hidden'
           }`}
           style={{
             animation: 'comment-dialog-in 0.15s ease-out',
+            boxShadow: '0 24px 64px -16px rgba(0, 0, 0, 0.55), 0 6px 20px -6px rgba(0, 0, 0, 0.28)',
           }}
           onPointerDown={(e) => e.stopPropagation()}
           onKeyDown={(e) => {
@@ -1295,15 +1296,15 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
           `}</style>
 
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
-            <span className="text-xs text-muted-foreground truncate max-w-[400px]">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border/40 bg-muted/25 select-none">
+            <span className="text-xs font-medium text-foreground/85 truncate max-w-[400px]" title={typeof headerLabel === 'string' ? headerLabel : undefined}>
               {headerLabel}
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5 shrink-0">
               {!prefersExpandedComposer && !forcedDialog && (
                 <button
                   onClick={() => { setDialogIsForced(false); setMode('popover'); }}
-                  className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 transition-colors"
                   title={t('Collapse')}
                 >
                   <CollapseIcon />
@@ -1311,7 +1312,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
               )}
               <button
                 onClick={() => handleClose()}
-                className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                className="h-7 w-7 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 transition-colors"
                 title={t('Close')}
               >
                 <CloseIcon />
@@ -1325,7 +1326,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
           {chipsRow}
 
           {/* Textarea */}
-          <div className={`relative px-4 py-3 min-h-0 flex-1 ${
+          <div className={`relative px-4 py-3.5 min-h-0 flex-1 ${
             showsSkillMenu ? 'overflow-visible' : 'overflow-y-auto'
           }`}>
             {skillAc.menu && (
@@ -1336,6 +1337,9 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
                 onSelect={skillAc.select}
               />
             )}
+            <div className={`rounded-xl border border-border/45 bg-background/45 transition-colors focus-within:border-foreground/25 focus-within:bg-background/75 ${
+              showsSkillMenu ? '' : 'overflow-hidden'
+            }`}>
             <ComposerTokenTextarea
               textareaRef={focusOnMountRef}
               value={text}
@@ -1343,6 +1347,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
               onKeyDown={handleKeyDown}
               onSelectCaret={readComposerCaret}
               placeholder={isGlobal ? globalCommentLabel('placeholder', t('Add a global comment...')) : t('Add a comment...')}
+              textClassName="w-full bg-transparent text-[13px] leading-relaxed px-3 py-2.5"
               sizeClassName="min-h-32 max-h-full"
               skillReferences={skillReferences}
               tokens={skillAc.referenceTokens}
@@ -1351,6 +1356,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
               listboxOpen={composerListboxOpen}
               activeOptionId={activeComposerOptionId}
             />
+            </div>
             <HumanOnlySkillNotice skills={skillAc.humanOnlyReferences} />
             {mentionSource?.renderNotice?.(mentionChipPeople)}
             <MentionAutocompleteMenu
@@ -1361,12 +1367,12 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
           </div>
 
           {/* Footer — DOM order sets tab order (Save first); row-reverse keeps the visual layout unchanged */}
-          <div className="flex flex-row-reverse flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-border/50">
-            <div className="flex flex-row-reverse flex-wrap items-center gap-3">
+          <div className="flex flex-row-reverse flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-border/40 bg-muted/15">
+            <div className="flex flex-row-reverse flex-wrap items-center gap-2">
               <button
                 onClick={handleSubmit}
                 disabled={!canSubmit}
-                className="px-3 py-1.5 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground shadow-sm hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none transition-all"
               >
                 {submitLabel ?? (isGlobal ? t('Add') : t('Save'))}
               </button>
@@ -1376,7 +1382,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
                 <button
                   onClick={handleAskAI}
                   disabled={!canAskAI}
-                  className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-primary hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/70 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   title={canAskAI ? t('Ask AI this question') : t('Type a question to ask AI')}
                 >
                   <SparklesIcon className="w-3 h-3" />
@@ -1434,7 +1440,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
         ref={popoverRef}
         data-comment-popover="true"
         data-pn-portal=""
-      className={`fixed z-[100] bg-popover border border-border rounded-xl shadow-2xl flex flex-col${yieldClass}`}
+      className={`fixed z-[100] bg-popover text-popover-foreground border border-border/60 rounded-2xl flex flex-col outline-none focus:outline-none${yieldClass}`}
       style={dragPosition
         ? {
             ...(zIndex !== undefined ? { zIndex } : {}),
@@ -1443,6 +1449,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
             width: position.width,
             maxHeight: visibleBounds.height,
             overflowY: showsSkillMenu ? 'visible' : 'auto',
+            boxShadow: '0 24px 64px -16px rgba(0, 0, 0, 0.55), 0 6px 20px -6px rgba(0, 0, 0, 0.28)',
           }
         : {
             ...(zIndex !== undefined ? { zIndex } : {}),
@@ -1451,6 +1458,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
             width: position.width,
             maxHeight: position.maxHeight,
             overflowY: showsSkillMenu ? 'visible' : 'auto',
+            boxShadow: '0 24px 64px -16px rgba(0, 0, 0, 0.55), 0 6px 20px -6px rgba(0, 0, 0, 0.28)',
             ...(position.flipAbove ? { transform: 'translateY(-100%)' } : {}),
             animation: position.flipAbove
               ? 'comment-popover-in-above 0.15s ease-out'
@@ -1472,21 +1480,21 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
       {yieldStyleBlock}
 
       {/* Header (draggable) */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border/50" {...dragHandleProps}>
-        <span className="text-xs text-muted-foreground truncate max-w-[260px]">
+      <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-border/40 bg-muted/25 rounded-t-2xl select-none" {...dragHandleProps}>
+        <span className="text-xs font-medium text-foreground/85 truncate max-w-[260px]" title={typeof headerLabel === 'string' ? headerLabel : undefined}>
           {headerLabel}
         </span>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => { setDialogIsForced(false); setMode('dialog'); }}
-            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="h-7 w-7 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 transition-colors"
             title={t('Expand')}
           >
             <ExpandIcon />
           </button>
           <button
             onClick={() => handleClose()}
-            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="h-7 w-7 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 transition-colors"
             title={t('Close')}
           >
             <CloseIcon />
@@ -1500,7 +1508,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
       {chipsRow}
 
       {/* Textarea */}
-      <div className="relative px-3 py-2">
+      <div className="relative px-3.5 py-3">
         {skillAc.menu && (
           <SkillReferenceMenu
             id={skillListboxId}
@@ -1509,21 +1517,24 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
             onSelect={skillAc.select}
           />
         )}
-        <ComposerTokenTextarea
-          textareaRef={focusOnMountRef}
-          value={text}
-          onChange={(e) => { setText(e.target.value); readComposerCaret(); }}
-          onKeyDown={handleKeyDown}
-          onSelectCaret={readComposerCaret}
-          placeholder={isGlobal ? globalCommentLabel('placeholder', t('Add a global comment...')) : t('Add a comment...')}
-          sizeClassName="max-h-64 min-h-[4.5rem]"
-          skillReferences={skillReferences}
-          tokens={skillAc.referenceTokens}
-          mentionChips={mentionChips}
-          listboxId={composerListboxId}
-          listboxOpen={composerListboxOpen}
-          activeOptionId={activeComposerOptionId}
-        />
+        <div className={`rounded-xl border border-border/45 bg-background/45 transition-colors focus-within:border-foreground/25 focus-within:bg-background/75${showsSkillMenu ? '' : ' overflow-hidden'}`}>
+          <ComposerTokenTextarea
+            textareaRef={focusOnMountRef}
+            value={text}
+            onChange={(e) => { setText(e.target.value); readComposerCaret(); }}
+            onKeyDown={handleKeyDown}
+            onSelectCaret={readComposerCaret}
+            placeholder={isGlobal ? globalCommentLabel('placeholder', t('Add a global comment...')) : t('Add a comment...')}
+            textClassName="w-full bg-transparent text-[13px] leading-relaxed px-3 py-2.5"
+            sizeClassName="max-h-64 min-h-[4.5rem]"
+            skillReferences={skillReferences}
+            tokens={skillAc.referenceTokens}
+            mentionChips={mentionChips}
+            listboxId={composerListboxId}
+            listboxOpen={composerListboxOpen}
+            activeOptionId={activeComposerOptionId}
+          />
+        </div>
         <HumanOnlySkillNotice skills={skillAc.humanOnlyReferences} />
         {mentionSource?.renderNotice?.(mentionChipPeople)}
         <MentionAutocompleteMenu
@@ -1534,13 +1545,13 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
       </div>
 
       {/* Footer — same DOM-order/row-reverse pattern as the dialog footer above */}
-      <div className="flex flex-row-reverse items-center justify-between px-3 py-2 border-t border-border/50">
+      <div className="flex flex-row-reverse items-center justify-between gap-2 px-3.5 py-2.5 border-t border-border/40 bg-muted/15 rounded-b-2xl">
         {/* Wraps only with the opt-in third action, which can take the row past a narrow box. */}
-        <div className={extraAction ? 'flex flex-row-reverse flex-wrap items-center gap-3' : 'flex flex-row-reverse items-center gap-3'}>
+        <div className={extraAction ? 'flex flex-row-reverse flex-wrap items-center gap-2' : 'flex flex-row-reverse items-center gap-2'}>
           <button
             onClick={handleSubmit}
             disabled={!canSubmit}
-            className="px-3 py-1.5 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+            className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground shadow-sm hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none transition-all"
           >
             {submitLabel ?? (isGlobal ? t('Add') : t('Save'))}
           </button>
@@ -1550,7 +1561,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
             <button
               onClick={handleAskAI}
               disabled={!canAskAI}
-              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-primary hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/70 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               title={canAskAI ? t('Ask AI this question') : t('Type a question to ask AI')}
             >
               <SparklesIcon className="w-3 h-3" />

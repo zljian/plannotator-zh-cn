@@ -16,6 +16,14 @@
 > 本分支已支持 **WorkBuddy（国内版 `~/.workbuddy` / AI 国际版 `~/.workbuddy-ai`）**、**CodeBuddy**、**Qoder（国际版 / 国内版）**、**Trae（IDE / CLI）** 的计划模式（Plan Mode）自动评审拦截，并内置 **DreamSkin 背景壁纸** 与本地 ZIP 主题包离线导入功能。
 >
 > **>>> [点击查看：《国产 AI 工具接入 Plannotator：安装、使用与问题排查指南》](docs/zljian/domestic-ai-tools-guide.md)**（含一键安装命令、各工具配置目录、Trae CLI `/hooks` 信任要求、卸载与备份规则、壁纸使用及常见使用问题 FAQ）
+>
+> **近期体验更新（已实机自测）**：
+> - **壁纸单层透明全覆盖**：背景壁纸现已覆盖代码评审 diff 视图、仓库未改动文件整文件视图（`RepoFileView` / `CodeFileView`）、Markdown Source/Read 视图，以及 `plannotator annotate` 独立批注页的正文纸张与左右侧栏；半透明面板色只在最外层容器绘制一层，面板不透明度支持 20%～100% 实时调节。
+> - **行号 `+` 批注按钮修复**：开启壁纸后行号槽位 `+` 按钮恢复蓝底白图标，悬停、点击弹出评论框及「添加代码建议」保存均正常。
+> - **行内评论弹窗深度美化**：圆角升级为 16px，采用多层柔和阴影、低饱和焦点描边与统一的 header / footer 视觉，展开（Expand）为对话框后样式保持一致。
+> - **选中文字「快捷批注」工具条扩展**：在 Markdown / 计划正文选中文字弹出的工具条中新增「快捷批注」（Quick annotate）入口，支持一键标记（重点修改、先与我确认、补充细节、精简表述、核实依据，直接生成带提示语的批注）、常用意见短语与「建议替换文案」预填评论框、一键「复制为 Markdown 引用」。
+
+
 
 
 <p align="center">

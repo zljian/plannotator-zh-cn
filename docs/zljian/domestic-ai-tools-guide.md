@@ -462,6 +462,37 @@ plannotator wallpaper remove ver_xxxxxxxx
 - **缓存位置与上限**：存放在 Plannotator 数据目录（默认 `~/.plannotator/wallpapers/`，或 `PLANNOTATOR_DATA_DIR/wallpapers`）下，上限 500 MB，超出后按修改时间自动淘汰最旧缓存（保留当前激活项）。
 - **代理**：访问 `api.dreamskin.cc` 需要外网环境时，请给**启动评审服务的进程**设置 `HTTPS_PROXY` / `HTTP_PROXY`（例如 `http://127.0.0.1:7897`）。服务端下载器原生支持 HTTPS 代理 CONNECT 和 Basic 认证。壁纸图片通过本机接口 `/api/wallpapers/preview` 和 `/api/wallpapers/file/<id>` 加载，浏览器不跨域直连 DreamSkin。
 
+### 8.4 壁纸透出覆盖范围与行号批注按钮（本轮修复）
+
+- **单层透明渲染原理**：壁纸开启时，`paletteToCssVars` 输出的主题 token 保持实色 hex（保证文字与组件对比度），而半透明面板背景变量 `--pn-wallpaper-panel-bg`（`rgba(..., panelOpacity)`）只画在最外层外壳上；内部代码画布、行、行号槽位、Markdown 正文容器统一使用 `--pn-diff-canvas-bg`（壁纸开启时为 `transparent`）或 `bg-transparent`，避免多层半透明 alpha 相乘把壁纸挡死。
+- **已覆盖并实机验证的视图**：
+  1. 计划评审页 diff 与 Markdown Source / Read 视图；
+  2. 代码评审（`plannotator review`）diff Source 视图；
+  3. 代码评审左侧「全部」文件树中点击**未改动文件**打开的整文件视图（`RepoFileView` → `CodeFileView`，底层为 Pierre `<File>` / `CodeFilePopout`）；
+  4. `plannotator annotate` 独立 Markdown 批注页的正文纸张（`article.bg-card`）与左右侧栏（`aside.bg-card`），主区域 `main.bg-card` 透明。
+- **面板不透明度与吸顶头**：「面板不透明度」支持 **20%～100%** 实时调节（拖动滑块立即更新 `--pn-wallpaper-panel-bg`）；吸顶文件头使用实色 `--pn-diff-header-bg`，避免长代码滚动时文字穿透重叠。
+- **行号 `+` 按钮**：Pierre 行号工具按钮 `[data-utility-button]` 的图标 `fill` 原本跟随 `--diffs-bg`，壁纸透明后图标会变隐形（只剩实心蓝块）。现已强制按钮图标 `color` / `fill` 为 `#ffffff` 并带圆角与阴影，点击正常弹出评论框。
+- **更换安装包后务必重启进程**：`plannotator.exe` 把 HTML 页面内嵌在二进制里，**仅刷新浏览器标签页仍会连到内存中是旧 HTML 的旧进程**。替换 exe 后请关闭旧的评审/批注终端进程并重新触发评审（确认 `where plannotator` 指向新 exe）。
+
+### 8.5 行内评论弹窗美化与选中文字「快捷批注」
+
+- **行内评论弹窗（CommentPopover）美化**（不影响 Inbox 的 `comment-card` 卡片模式）：
+  - 卡片圆角 16px（`rounded-2xl`），多层柔和阴影，边框低饱和（`border-border/60`）；
+  - 输入区改为内嵌圆角容器，聚焦时使用低饱和描边与背景提亮（不再有突兀的亮蓝粗框）；
+  - 点击右上角 **Expand** 展开为大对话框（`role="dialog"`）后保持同一套圆角、阴影与按钮样式；**Collapse** 可收回原位；所有快捷键（如 Cmd/Ctrl+Enter 保存、Escape 关闭）与原有按钮文本保持不变。
+- **选中文字「快捷批注」（Quick annotate）工具条扩展**：
+  - 在 Markdown / 计划正文选中一段文字，浮动工具条在原有「复制」「⚡ 快速标签」「👍 看起来不错」「取消」基础上新增星芒图标按钮 **「快捷批注」**（仅主文本选择工具条开启，代码块 hover 工具条不显示）。
+  - 点击后打开紧凑菜单（空间不足时自动向上弹出，菜单内按 `Escape` 只关闭菜单并保留选区工具条）：
+    - **一键标记（直接生成批注）**：5 个预设标签，点击立即在选区上生成批注并附带发给智能体的处理指令：
+      - `🔴 重点修改`（Needs revision）：要求重点修改该处表述或逻辑；
+      - `🟡 先与我确认`（Confirm first）：要求智能体修改前先与你确认方案；
+      - `📝 补充细节`（Add details）：要求补充实现细节、步骤或边界条件；
+      - `✂️ 精简表述`（Make concise）：要求删减冗余、精简措辞；
+      - `🔍 核实依据`（Verify source）：要求核实事实依据、引用来源或接口签名。
+    - **常用意见（预填到评论框）**：内置 5 句高频评审意见（如「这里表述不够清楚，请补充一个具体例子说明。」等），点击后自动打开评论弹窗并预填文字，可继续编辑后保存。
+    - **建议替换文案**：打开评论弹窗并预填「建议修改为：」换行，方便直接续写替代文本。
+    - **复制为 Markdown 引用**：将当前选中的原文按行加上 `> ` 前缀复制到系统剪贴板，按钮短暂显示 `Copied!` 后自动收起菜单（选区工具条保持可用）。
+
 ---
 
 ## 9. 国产 AI 使用问题与常见故障排查（FAQ）
@@ -522,8 +553,8 @@ plannotator install-hooks --origin workbuddy --binary "C:\Users\Administrator\Ap
 
 ### 9.8 壁纸换了没生效或显示位置不对
 
-- 壁纸默认只在**计划评审页**生效：如果你是在 `plannotator review` 打开的代码评审页看，需要在 **Settings → Theme → Background wallpaper** 中勾选同时应用到代码评审和批注页。
-- 老计划评审页如果在壁纸保存前就开着，刷新一次浏览器页面（或打开新评审）即可看到首屏无闪背景。
+- 壁纸默认只在**计划评审页**生效：如果你是在 `plannotator review` 打开的代码评审页或 `plannotator annotate` 打开的独立批注页看，需要在 **Settings → Theme → Background wallpaper**（中文：选项 → 设置 → 主题 → 背景壁纸）中勾选「同时应用到代码评审和批注页」（`scope: "all"`）。
+- 若勾选了 `scope: "all"` 但打开某些 `.md` 文件后仍是实色底：请确认你运行的是最新编译的 `plannotator.exe`（见 8.4 节，已覆盖 `RepoFileView` 整文件视图、diff Source/Read 视图与独立批注页纸张/侧栏），并且**关闭旧评审进程后重新打开窗口**（仅刷新页面仍会连到旧进程内嵌的旧 HTML）。
 - 人物头像/主体偏位时，用设置里的 `focusX` / `focusY` 滑块调整焦点；文字看不清时调低「面板不透明度」或调整「遮罩浓度」。
 - 若在线 `search` / `apply` 报网络超时，给进程加 `HTTPS_PROXY` 环境变量，或者改用离线的 `plannotator wallpaper zip ...` 导入本地包。
 

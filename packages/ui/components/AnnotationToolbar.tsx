@@ -9,6 +9,7 @@ import { copyTextToClipboard } from "../utils/clipboard";
 import { copyRichSelection, richCopyOutcomeLabel, type RichCopyOutcome, type RichCopySource } from "../utils/richClipboard";
 import { acquireTypeToCommentCapture } from "../shortcuts/plan-review/annotationMode.shortcuts";
 import { FloatingQuickLabelPicker } from "./FloatingQuickLabelPicker";
+import { FloatingQuickToolsPicker } from "./FloatingQuickToolsPicker";
 import { FloatingSelectionActionsPicker } from "./SelectionActionsDropdown";
 import { buildSelectionActionContext, type SelectionAction, type SelectionActionContext } from "../utils/selectionActions";
 import { HostTitle } from './HostTitle';
@@ -84,6 +85,12 @@ interface AnnotationToolbarProps {
    *  the one label affordance restored to these surfaces. Markdown surfaces
    *  keep the full toolbar. */
   commentOnly?: boolean;
+  /**
+   * Opt-in (Markdown text selection toolbar): show a "Quick annotate" menu with
+   * one-click labels, prefilled common feedback phrases, suggest-replacement
+   * and copy-as-quote. Absent → no extra button.
+   */
+  quickTemplates?: boolean;
   /**
    * Opt-in: offer Delete on a `commentOnly` toolbar too (the Inbox's agent
    * messages), in its usual place before Comment. The label picker and the
@@ -196,6 +203,7 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
   copyText,
   getRichCopy,
   commentOnly = false,
+  quickTemplates = false,
   showDelete,
   commentsReadOnly = false,
   hideCopyButton = false,
@@ -217,9 +225,11 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
   richCopySelectionRef.current = { element, getRichCopy };
   const [showQuickLabels, setShowQuickLabels] = useState(false);
   const [showSelectionActions, setShowSelectionActions] = useState(false);
+  const [showQuickTools, setShowQuickTools] = useState(false);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const zapButtonRef = useRef<HTMLButtonElement>(null);
   const actionsButtonRef = useRef<HTMLButtonElement>(null);
+  const quickToolsButtonRef = useRef<HTMLButtonElement>(null);
   const quickLabels = useMemo(() => getQuickLabels(), []);
 
   // A picker counts as open only while the button that opens it is actually
@@ -233,6 +243,8 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
   const hasSelectionActions = !!selectionActions && selectionActions.length > 0;
   const selectionActionsOpen = showSelectionActions && hasSelectionActions;
   const quickLabelsOpen = showQuickLabels && !commentOnly && quickLabelsEnabled;
+  const quickToolsButtonVisible = quickTemplates && !commentOnly && !commentsReadOnly && (!!onRequestComment || !!onQuickLabel);
+  const quickToolsOpen = showQuickTools && quickToolsButtonVisible;
 
   useEffect(() => {
     setCopied(false);
@@ -390,7 +402,7 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
       if (isEditableElement(e.target) || isEditableElement(document.activeElement)) return;
 
       // When a picker is open, let it own all keyboard input
-      if (quickLabelsOpen || selectionActionsOpen) return;
+      if (quickLabelsOpen || selectionActionsOpen || quickToolsOpen) return;
 
       if (e.key === "Escape") {
         onClose();
@@ -430,10 +442,10 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
       window.removeEventListener("keydown", handleKeyDown);
       releaseCapture();
     };
-  }, [onClose, onRequestComment, onQuickLabel, quickLabels, quickLabelsOpen, selectionActionsOpen, commentOnly, quickLabelsEnabled, commentsReadOnly]);
+  }, [onClose, onRequestComment, onQuickLabel, quickLabels, quickLabelsOpen, selectionActionsOpen, quickToolsOpen, commentOnly, quickLabelsEnabled, commentsReadOnly]);
 
   useDismissOnOutsideAndEscape({
-    enabled: !quickLabelsOpen && !selectionActionsOpen,
+    enabled: !quickLabelsOpen && !selectionActionsOpen && !quickToolsOpen,
     ref: toolbarRef,
     onDismiss: onClose,
   });
@@ -645,6 +657,36 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
             </>
           );
         })()}
+        {quickToolsButtonVisible && (
+          <ToolbarButton
+            ref={quickToolsButtonRef}
+            onClick={() => {
+              setShowQuickLabels(false);
+              setShowSelectionActions(false);
+              setShowQuickTools(prev => !prev);
+            }}
+            icon={<QuickToolsIcon />}
+            label={t("Quick annotate")}
+            className={quickToolsOpen ? "text-primary bg-primary/10" : "text-primary hover:bg-primary/10"}
+            dataAttributes={{ 'data-quick-tools': 'true' }}
+          />
+        )}
+        {quickToolsOpen && quickToolsButtonRef.current && (
+          <FloatingQuickToolsPicker
+            anchorEl={quickToolsButtonRef.current}
+            getSourceText={() => copyText ?? element.querySelector('code')?.textContent ?? element.textContent ?? ''}
+            onSelectLabel={(label) => {
+              setShowQuickTools(false);
+              onQuickLabel?.(label);
+            }}
+            onSelectPhrase={(text) => {
+              setShowQuickTools(false);
+              onRequestComment?.(text);
+            }}
+            onDismiss={() => setShowQuickTools(false)}
+            unpainted={unpainted || undefined}
+          />
+        )}
         <div className="w-px h-5 bg-border mx-0.5" />
         <ToolbarButton
           onClick={onClose}
@@ -708,6 +750,13 @@ const WandIcon = () => (
 const CloseIcon = () => (
   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+  </svg>
+);
+
+const QuickToolsIcon = () => (
+  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+    <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
   </svg>
 );
 

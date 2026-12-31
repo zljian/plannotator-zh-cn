@@ -72,9 +72,10 @@ const gutterButtonStyle: React.CSSProperties = {
   fontSize: 'var(--diffs-font-size, 13px)',
   lineHeight: 'var(--diffs-line-height, 20px)',
   border: 'none',
-  borderRadius: 4,
+  borderRadius: 6,
   backgroundColor: 'var(--diffs-modified-base)',
-  color: 'var(--diffs-bg)',
+  color: '#ffffff',
+  boxShadow: '0 1px 4px rgba(0, 0, 0, 0.35)',
   cursor: 'pointer',
   position: 'relative',
   zIndex: 4,
@@ -102,15 +103,16 @@ function buildPierreCSS(mode: 'dark' | 'light', bg: string, fg: string): string 
       height: 100% !important;
     }
     :host, [data-diff], [data-file], [data-diffs-header], [data-error-wrapper], [data-virtualizer-buffer] {
-      --diffs-bg: ${bg} !important;
+      --diffs-bg: var(--pn-diff-canvas-bg, ${bg}) !important;
       --diffs-fg: ${fg} !important;
-      --diffs-dark-bg: ${bg};
-      --diffs-light-bg: ${bg};
+      --diffs-dark-bg: var(--pn-diff-canvas-bg, ${bg});
+      --diffs-light-bg: var(--pn-diff-canvas-bg, ${bg});
       --diffs-dark: ${fg};
       --diffs-light: ${fg};
     }
-    pre, code { background-color: ${bg} !important; }
-    [data-column-number] { background-color: ${bg} !important; }
+    pre, code { background-color: var(--pn-diff-canvas-bg, ${bg}) !important; }
+    [data-column-number] { background-color: var(--pn-diff-canvas-bg, ${bg}) !important; }
+    [data-utility-button] { color: #ffffff !important; }
     [data-file] { height: 100% !important; }
     [data-code] { height: 100% !important; overflow-y: auto !important; align-content: start; }
     [data-line] { cursor: pointer; }

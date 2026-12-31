@@ -2616,6 +2616,7 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(({
               positionMode="center-above"
               commentsReadOnly={commentsLocked || undefined}
               commentOnly={textCommentsOnly || undefined}
+              quickTemplates
               showDelete={textCommentsOnly && textDeletions ? true : undefined}
               onAnnotate={handleAnnotate}
               onClose={handleToolbarClose}

@@ -291,6 +291,19 @@ export function usePierreTheme(options?: {
           [data-file-info] { background-color: var(--pn-diff-header-bg, ${muted}) !important; }
           [data-column-number] { background-color: var(--pn-diff-canvas-bg, ${bg}) !important; }
           :is([data-line-annotation], [data-gutter-buffer='annotation']) { background-color: var(--pn-diff-canvas-bg, ${bg}) !important; background-image: none !important; }
+          /* Pierre's gutter '+' button fills with --diffs-modified-base and sets its icon
+             color to var(--diffs-bg). Wallpaper makes --diffs-bg transparent, so pin a
+             white glyph or the button turns into a blank blue square. */
+          [data-utility-button] {
+            background-color: var(--pn-diff-utility-bg, var(--diffs-modified-base)) !important;
+            color: #ffffff !important;
+            fill: currentColor !important;
+            border-radius: 6px !important;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+          }
+          [data-utility-button] svg, [data-utility-button] [data-icon] { color: #ffffff !important; fill: currentColor !important; }
+          [data-utility-button]:hover { filter: brightness(1.12); }
+          [data-expand-line] { color: ${bg} !important; }
           [data-gutter-buffer='annotation']::before, [data-gutter-buffer='annotation']::after { content: none !important; }
           ${showFileHeader ? '' : '[data-diffs-header] [data-title] { display: none !important; }'}
           ${flushCodeTop ? '[data-code] { padding-top: 0 !important; }' : ''}
