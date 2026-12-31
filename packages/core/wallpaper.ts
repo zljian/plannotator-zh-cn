@@ -25,8 +25,15 @@ export const DEFAULT_WALLPAPER_CONFIG: WallpaperConfig = {
   focusY: 50,
 };
 
-/** Pseudo-element background layer rules shared by first-paint injection and live preview. */
-export const WALLPAPER_CSS = `html.pn-wallpaper-on,html.pn-wallpaper-on body{background-color:transparent!important;background-image:none!important}html.pn-wallpaper-on .pn-app-viewport.bg-card,html.pn-wallpaper-on .pn-app-viewport.bg-background,html.pn-wallpaper-on .pn-app-viewport[data-pn-browser-canvas]{background-color:transparent!important}html.pn-wallpaper-on::before,html.pn-wallpaper-on::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}html.pn-wallpaper-on::before{background-image:var(--pn-wallpaper-image);background-size:cover;background-repeat:no-repeat;background-position:var(--pn-wallpaper-pos,50% 50%)}html.pn-wallpaper-on::after{background-color:var(--pn-wallpaper-scrim)}@media print{html.pn-wallpaper-on,html.pn-wallpaper-on body{background:#fff!important}html.pn-wallpaper-on::before,html.pn-wallpaper-on::after{display:none!important}}`;
+/**
+ * Pseudo-element background layer rules shared by first-paint injection and live preview.
+ *
+ * Panel fill is painted ONCE on the outer shell (`diffs-container`, `.review-sidebar`)
+ * via `--pn-wallpaper-panel-bg`. Pierre's shadow DOM and nested file-tree paint
+ * transparent (via `--pn-diff-canvas-bg` / `--tree-bg`), because stacking rgba fills
+ * on nested elements multiplies their alpha and hides the wallpaper.
+ */
+export const WALLPAPER_CSS = `html.pn-wallpaper-on,html.pn-wallpaper-on body{background-color:transparent!important;background-image:none!important}html.pn-wallpaper-on .pn-app-viewport{background-color:transparent!important;background-image:none!important}html.pn-wallpaper-on diffs-container{background-color:var(--pn-wallpaper-panel-bg,var(--card))!important}html.pn-wallpaper-on .review-sidebar{background:var(--pn-wallpaper-panel-bg,var(--card))!important}html.pn-wallpaper-on .review-file-tree{background-color:transparent!important;--tree-bg:transparent;--trees-bg-override:transparent}html.pn-wallpaper-on::before,html.pn-wallpaper-on::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}html.pn-wallpaper-on::before{background-image:var(--pn-wallpaper-image);background-size:cover;background-repeat:no-repeat;background-position:var(--pn-wallpaper-pos,50% 50%)}html.pn-wallpaper-on::after{background-color:var(--pn-wallpaper-scrim)}@media print{html.pn-wallpaper-on,html.pn-wallpaper-on body{background:#fff!important}html.pn-wallpaper-on::before,html.pn-wallpaper-on::after{display:none!important}}`;
 
 export const DREAMSKIN_VERSION_PATTERN = /^ver_[a-z0-9]{8,64}$/;
 const LOCAL_WALLPAPER_ID_PATTERN = /^local_[a-f0-9]{16,32}$/;
@@ -92,7 +99,7 @@ export function wallpaperToSave(body: unknown): WallpaperConfig | undefined {
     appearanceMode: raw.appearanceMode === "light" || raw.appearanceMode === "dark" ? raw.appearanceMode : "auto",
     applyPalette: typeof raw.applyPalette === "boolean" ? raw.applyPalette : true,
     overlayOpacity: round2(clampNumber(raw.overlayOpacity, 0, 0.85, DEFAULT_WALLPAPER_CONFIG.overlayOpacity)),
-    panelOpacity: round2(clampNumber(raw.panelOpacity, 0.65, 1, DEFAULT_WALLPAPER_CONFIG.panelOpacity)),
+    panelOpacity: round2(clampNumber(raw.panelOpacity, 0.2, 1, DEFAULT_WALLPAPER_CONFIG.panelOpacity)),
     focusX: round2(clampNumber(raw.focusX, 0, 100, 50)),
     focusY: round2(clampNumber(raw.focusY, 0, 100, 50)),
     palette,
@@ -258,21 +265,41 @@ export function dreamSkinToPalette(colors: DreamSkinColors | undefined | null): 
   };
 }
 
-/** Build the CSS custom property map from a palette, applying panel alpha for frosted-glass surfaces. */
-export function paletteToCssVars(palette: Partial<Record<string, string>>, panelOpacity: number): Record<string, string> {
+/**
+ * Build the CSS custom property map from a palette.
+ *
+ * Tokens stay SOLID hex: semi-transparent global tokens get read back by Pierre
+ * and card/menu children and stacked on nested elements, multiplying alpha into
+ * near-total opacity. Translucency is confined to `wallpaperPanelVars`.
+ */
+export function paletteToCssVars(palette: Partial<Record<string, string>>): Record<string, string> {
   const vars: Record<string, string> = {};
-  const alphaFor = (token: string): number => {
-    if (token === "popover") return Math.max(0.95, panelOpacity);
-    if (token === "code-bg") return Math.max(0.92, panelOpacity);
-    if (token === "background" || token === "card" || token === "muted" || token === "secondary") return panelOpacity;
-    return 1;
-  };
   for (const [key, hex] of Object.entries(palette)) {
     if (typeof hex !== "string" || !SOLID_HEX_PATTERN.test(hex)) continue;
-    const c = parseColorHex(hex);
-    if (!c) continue;
-    const alpha = alphaFor(key);
-    vars[`--${key}`] = alpha < 0.999 ? `rgba(${c.r}, ${c.g}, ${c.b}, ${round2(alpha)})` : hex;
+    vars[`--${key}`] = hex.toLowerCase();
   }
   return vars;
+}
+
+/**
+ * Variables that give the wallpaper a single translucent panel layer without
+ * multi-layer alpha stacking:
+ * - `--pn-wallpaper-panel-bg`: the one panel fill drawn by WALLPAPER_CSS on the outer shell.
+ * - `--pn-diff-canvas-bg`: `transparent` for Pierre's nested fills (lines, pre/code, gutter).
+ * - `--pn-diff-header-bg`: solid fill for sticky file headers so scrolling code never shows through.
+ */
+export function wallpaperPanelVars(
+  palette: Partial<Record<string, string>>,
+  panelOpacity: number,
+  fallbackBgHex = "#12141a",
+): Record<string, string> {
+  const candidate = palette.card || palette.background || fallbackBgHex;
+  const solid = (typeof candidate === "string" && parseColorHex(candidate)) ? candidate.toLowerCase() : fallbackBgHex;
+  const rgb = parseColorHex(solid) ?? { r: 18, g: 20, b: 26 };
+  const alpha = round2(clampNumber(panelOpacity, 0.2, 1, DEFAULT_WALLPAPER_CONFIG.panelOpacity));
+  return {
+    "--pn-wallpaper-panel-bg": `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`,
+    "--pn-diff-canvas-bg": "transparent",
+    "--pn-diff-header-bg": solid,
+  };
 }

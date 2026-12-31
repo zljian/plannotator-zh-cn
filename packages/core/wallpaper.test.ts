@@ -4,7 +4,9 @@ import {
   DEFAULT_WALLPAPER_CONFIG,
   dreamSkinToPalette,
   paletteToCssVars,
+  WALLPAPER_CSS,
   wallpaperEnabledForSurface,
+  wallpaperPanelVars,
   wallpaperToSave,
 } from "./wallpaper";
 
@@ -40,7 +42,7 @@ describe("wallpaper config and palette", () => {
     expect(saved!.sourceId).toBe("ver_abc12345");
     expect(saved!.sourceType).toBe("dreamskin"); // derived from ver_ prefix
     expect(saved!.overlayOpacity).toBe(0.85);
-    expect(saved!.panelOpacity).toBe(0.65); // minimum legible panel floor
+    expect(saved!.panelOpacity).toBe(0.2); // minimum translucent panel floor
     expect(saved!.focusX).toBe(100);
     expect(saved!.focusY).toBe(0);
     expect(saved!.palette).toEqual({ card: "#aabbcc" });
@@ -89,12 +91,21 @@ describe("wallpaper config and palette", () => {
     expect(contrastRatio(lightPalette.foreground!, "#ffffff")).toBeGreaterThanOrEqual(4.5);
   });
 
-  test("paletteToCssVars applies panel alpha to background/card, keeps popover and code-bg readable", () => {
-    const vars = paletteToCssVars({ background: "#101010", card: "#202020", popover: "#303030", "code-bg": "#404040", accent: "#ff0000" }, 0.7);
-    expect(vars["--background"]).toBe("rgba(16, 16, 16, 0.7)");
-    expect(vars["--card"]).toBe("rgba(32, 32, 32, 0.7)");
-    expect(vars["--popover"]).toBe("rgba(48, 48, 48, 0.95)");
-    expect(vars["--code-bg"]).toBe("rgba(64, 64, 64, 0.92)");
+  test("paletteToCssVars keeps tokens solid so nested UI and diff layers never multiply alpha", () => {
+    const vars = paletteToCssVars({ background: "#101010", card: "#202020", popover: "#303030", "code-bg": "#404040", accent: "#FF0000" });
+    expect(vars["--background"]).toBe("#101010");
+    expect(vars["--card"]).toBe("#202020");
+    expect(vars["--popover"]).toBe("#303030");
+    expect(vars["--code-bg"]).toBe("#404040");
     expect(vars["--accent"]).toBe("#ff0000");
+  });
+
+  test("wallpaperPanelVars isolates panel alpha to the outer shell and keeps sticky diff headers solid", () => {
+    const vars = wallpaperPanelVars({ card: "#202830", background: "#101010" }, 0.65);
+    expect(vars["--pn-wallpaper-panel-bg"]).toBe("rgba(32, 40, 48, 0.65)");
+    expect(vars["--pn-diff-canvas-bg"]).toBe("transparent");
+    expect(vars["--pn-diff-header-bg"]).toBe("#202830");
+    expect(WALLPAPER_CSS).toContain("diffs-container{background-color:var(--pn-wallpaper-panel-bg");
+    expect(WALLPAPER_CSS).toContain(".review-file-tree{background-color:transparent!important");
   });
 });

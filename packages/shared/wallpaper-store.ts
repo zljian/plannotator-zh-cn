@@ -36,6 +36,7 @@ import {
   parseColorHex,
   WALLPAPER_CSS,
   wallpaperEnabledForSurface,
+  wallpaperPanelVars,
   wallpaperToSave,
   type DreamSkinArt,
   type DreamSkinColors,
@@ -804,12 +805,15 @@ export function activeWallpaperState(dataDir: string = getPlannotatorDataDir(), 
   const palette = cfg.applyPalette
     ? (cfg.palette && Object.keys(cfg.palette).length > 0 ? cfg.palette : dreamSkinToPalette(meta.colors))
     : {};
-  const vars = paletteToCssVars(palette, cfg.panelOpacity);
-
   // Scrim tint follows the wallpaper's own backdrop colour (or neutral dark for local images).
   const bgHex = meta.colors?.background
     ? flattenHex(meta.colors.background, "#181a20", "#181a20")
     : cfg.appearanceMode === "light" ? "#f8fafc" : "#12141a";
+  const vars = {
+    ...paletteToCssVars(palette),
+    ...wallpaperPanelVars(palette, cfg.panelOpacity, bgHex),
+  };
+
   const bg = parseColorHex(bgHex) ?? { r: 18, g: 20, b: 26 };
   const scrim = `rgba(${bg.r}, ${bg.g}, ${bg.b}, ${cfg.overlayOpacity})`;
 

@@ -427,7 +427,7 @@ Copy-Item "$env:USERPROFILE\.workbuddy-ai\settings.json.plannotator-bak" "$env:U
 - 面板内可配置：
   - 显示背景图片开关（关闭后立即移除壁纸图层和所有内联颜色变量，完整恢复原主题）；
   - 同时应用配色开关（`applyPalette`，DreamSkin 包默认开，纯本地图片默认关）；
-  - 遮罩浓度（`overlayOpacity`，默认 0.45；`full` 任务模式默认 0.2、`off` 模式 0.6）、面板不透明度（`panelOpacity`，默认 0.88）、图片焦点位置（`focusX` / `focusY`）；
+  - 遮罩浓度（`overlayOpacity`，0～0.85，默认 0.45；`full` 任务模式默认 0.2、`off` 模式 0.6）、面板不透明度（`panelOpacity`，0.2～1，默认 0.88；面板半透明色只在最外层容器绘制一层，内部 diff 层透明，避免多层叠乘遮住壁纸）、图片焦点位置（`focusX` / `focusY`）；
   - 画廊在线浏览、搜索、分页、本机代理缩略图预览；展示作者和许可证信息，非开源/受限许可标注 `Personal use`（仅供个人使用）；
   - 本地上传图片、按绝对路径导入、导入本地 DreamSkin `.zip` 主题包、管理已缓存主题。
 

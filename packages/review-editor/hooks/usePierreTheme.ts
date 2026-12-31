@@ -233,6 +233,7 @@ const COMPACT_TOUCH_GUTTER_UTILITY_CSS = `
  * none, renders exactly as before.
  */
 const HOST_SURFACE_HOOKS_CSS = `
+  [data-diffs-header] { background-color: var(--pn-diff-header-bg, var(--diffs-bg)); }
   [data-diffs-header][data-sticky], [data-diffs-header='default'] { background-color: var(--pn-diff-header-bg, var(--diffs-bg)); }
   pre[data-diff], pre[data-file] {
     border: var(--pn-diff-code-border, none);
@@ -275,18 +276,21 @@ export function usePierreTheme(options?: {
       type: mode,
       syntaxTheme,
       css: `
+          /* --pn-diff-canvas-bg (set on <html> by wallpaper mode) lets all nested fills become
+             transparent at once so the outer diffs-container draws the single panel layer.
+             Fallback keeps the non-wallpaper rendering byte-for-byte identical. */
           :host, [data-diff], [data-file], [data-diffs-header], [data-error-wrapper], [data-virtualizer-buffer] {
-            --diffs-bg: ${bg} !important;
+            --diffs-bg: var(--pn-diff-canvas-bg, ${bg}) !important;
             --diffs-fg: ${fg} !important;
-            --diffs-dark-bg: ${bg};
-            --diffs-light-bg: ${bg};
+            --diffs-dark-bg: var(--pn-diff-canvas-bg, ${bg});
+            --diffs-light-bg: var(--pn-diff-canvas-bg, ${bg});
             --diffs-dark: ${fg};
             --diffs-light: ${fg};
           }
-          pre, code { background-color: ${bg} !important; }
-          [data-file-info] { background-color: ${muted} !important; }
-          [data-column-number] { background-color: ${bg} !important; }
-          :is([data-line-annotation], [data-gutter-buffer='annotation']) { background-color: ${bg} !important; background-image: none !important; }
+          pre, code { background-color: var(--pn-diff-canvas-bg, ${bg}) !important; }
+          [data-file-info] { background-color: var(--pn-diff-header-bg, ${muted}) !important; }
+          [data-column-number] { background-color: var(--pn-diff-canvas-bg, ${bg}) !important; }
+          :is([data-line-annotation], [data-gutter-buffer='annotation']) { background-color: var(--pn-diff-canvas-bg, ${bg}) !important; background-image: none !important; }
           [data-gutter-buffer='annotation']::before, [data-gutter-buffer='annotation']::after { content: none !important; }
           ${showFileHeader ? '' : '[data-diffs-header] [data-title] { display: none !important; }'}
           ${flushCodeTop ? '[data-code] { padding-top: 0 !important; }' : ''}

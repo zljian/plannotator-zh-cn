@@ -41,7 +41,7 @@ export interface WallpaperConfig {
   applyPalette: boolean;
   /** Scrim opacity 0..0.85. */
   overlayOpacity: number;
-  /** Panel background alpha 0.65..1 (popovers are kept at >= 0.95). */
+  /** Outer panel background alpha 0.2..1 (single layer; popovers/menus stay solid). */
   panelOpacity: number;
   /** Background position percentages 0..100 (from DreamSkin art.focusX/focusY). */
   focusX: number;

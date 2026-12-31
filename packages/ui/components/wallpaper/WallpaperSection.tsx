@@ -357,7 +357,7 @@ export const WallpaperSection: React.FC = () => {
           <SliderRow
             label={t('Panel opacity')}
             value={config.panelOpacity}
-            min={0.65}
+            min={0.2}
             max={1}
             step={0.01}
             format={(v) => `${Math.round(v * 100)}%`}
