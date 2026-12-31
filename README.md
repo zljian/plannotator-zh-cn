@@ -10,6 +10,13 @@
 >
 > **Chinese UI fork**: adds an optional Simplified Chinese UI, Chinese guides and code comments, and Windows packaging notes; the VS Code extension follows VS Code's display language and the website builds Chinese `/zh/` copies of its main pages. In review/annotate, open **Options → Settings → General → Language**; in Inbox, open **Settings → 通用 → Language**. English remains the default. Code, user-authored content, and feedback sent to agents are not rewritten. Upstream: [`backnotprop/plannotator`](https://github.com/backnotprop/plannotator). This is an unofficial fork.
 
+---
+
+> ### 国产 AI 工具接入与 DreamSkin 背景壁纸（重点文档）
+> 本分支已支持 **WorkBuddy（国内版 `~/.workbuddy` / AI 国际版 `~/.workbuddy-ai`）**、**CodeBuddy**、**Qoder（国际版 / 国内版）**、**Trae（IDE / CLI）** 的计划模式（Plan Mode）自动评审拦截，并内置 **DreamSkin 背景壁纸** 与本地 ZIP 主题包离线导入功能。
+>
+> **>>> [点击查看：《国产 AI 工具接入 Plannotator：安装、使用与问题排查指南》](docs/zljian/domestic-ai-tools-guide.md)**（含一键安装命令、各工具配置目录、Trae CLI `/hooks` 信任要求、卸载与备份规则、壁纸使用及常见使用问题 FAQ）
+
 
 <p align="center">
   <strong>Everything you need to annotate and stay in the loop with your agents</strong><br/>

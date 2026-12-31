@@ -15,6 +15,7 @@
 > - **官网中文页面**：官网构建时生成 `/zh/` 中文镜像页（首页、代码审阅、sem-jiff、Herdr Annotate、插件更新），页首可切换 `中文 / English`；文档与博客正文保持英文。
 > - **更完整的中文文档**：项目分析、小白上手、二次开发、本地化改动说明、打包安装指南等，见 [`docs/zljian/`](docs/zljian/)。
 > - **Windows 本地构建与独立 exe 打包支持**：无需 Node/Bun 即可运行的单文件程序，详见 [打包与安装指南](docs/zljian/打包与安装指南.md)。
+> - **国产 AI 工具计划评审接入与背景壁纸**：支持 WorkBuddy（国内版 / AI 国际版）、CodeBuddy、Qoder（国际版 / 国内版）与 Trae（IDE / CLI）的计划评审 hooks 安装与技能兜底，并支持 DreamSkin 背景壁纸和本地 ZIP 主题包离线导入。安装、使用与常见问题排查详见 **[国产 AI 工具接入指南](docs/zljian/domestic-ai-tools-guide.md)**。
 > - 前后端核心入口、HTTP 服务、数据目录和主要界面组件补充中文注释；注释不改变业务逻辑。
 >
 > 英文仍是默认语言；代码、Diff、Markdown 正文、你输入的内容以及发给智能体的反馈文本不会被翻译或改写。
